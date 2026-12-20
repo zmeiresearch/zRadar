@@ -1,0 +1,10 @@
+# Gateware build dependencies (LiteX), pinned. Install: .venv/bin/pip install -r gw/requirements.txt
+# FPGA tools (yosys, nextpnr-ecp5, ecppack, openFPGALoader, verilator) come from OSS CAD Suite 2026-12-05,
+# located by $OSS_CAD_SUITE (default ~/opt/oss-cad-suite), deliberately not on PATH.
+migen @ git+https://github.com/m-labs/migen.git@e19524c963a8342952840983047557707fbe0b6a
+litex @ git+https://github.com/enjoy-digital/litex.git@2026.08
+liteeth @ git+https://github.com/enjoy-digital/liteeth.git@2026.08
+litex-boards @ git+https://github.com/litex-hub/litex-boards.git@2026.08
+litedram @ git+https://github.com/enjoy-digital/litedram.git@2026.08
+litespi @ git+https://github.com/litex-hub/litespi.git@2026.08
+pyserial==3.5

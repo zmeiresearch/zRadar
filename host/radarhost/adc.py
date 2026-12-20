@@ -1,0 +1,70 @@
+"""ADC path on the host: LVDS alignment (bring-up step 6), raw capture readout (steps 7/9), decimated sample unpacking.
+
+Gateware: gw/radar_gw/afe.py (Deser registers adc_deser_*), capture.py (memory region rawcap), streamer.py (source 2).
+"""
+import time
+
+import numpy as np
+
+FCLK_WORD = 0xFC0
+RAWCAP_BASE = 0x40000000
+DEPTH = 4096
+
+
+def _cfg(offset, swap, lsb_first, inv):
+    return (offset & 0xF) | (int(swap) << 4) | (int(lsb_first) << 5) | (inv << 9)
+
+
+def align(regs, afe, settle_s=0.002):
+    """Find offset / Q0-Q1 swap / bit order with the AFE ramp pattern: FCLK must read 0xFC0 and all active lanes count up
+    without errors. Returns the chosen settings and the error counts; raises if no setting works. The inversion mask
+    (lanes routed with _P on the complement ball) is kept from the gateware default."""
+    inv = regs.read("adc_deser_cfg") >> 9
+    afe.pattern("ramp")
+    regs.write("adc_deser_pattern", 1)
+    for swap in (0, 1):
+        for lsb_first in (0, 1):
+            for off in range(12):
+                regs.write("adc_deser_cfg", _cfg(off, swap, lsb_first, inv))
+                time.sleep(settle_s)
+                if regs.read("adc_deser_fclk") != FCLK_WORD:
+                    continue
+                regs.write("adc_deser_clear", 1)
+                regs.write("adc_deser_clear", 0)
+                time.sleep(settle_s)
+                errs = [regs.read(f"adc_deser_errors{i}") for i in range(8)]
+                if not any(errs):
+                    afe.pattern("none")
+                    regs.write("adc_deser_pattern", 0)
+                    return {"offset": off, "swap": swap, "lsb_first": lsb_first, "errors": errs}
+    raise RuntimeError("LVDS alignment failed: no offset/swap/bit order gives FCLK 0xFC0 and error-free ramps "
+                       "(check DCLK, per-lane delays adc_phy_delay, and the lane inversion mask)")
+
+
+def capture(regs, timeout=1.0, ext_trigger=False, chunk=64):
+    """Arm the raw capture, wait for it, read 8 x 4096 samples (int16). Over UARTbone this takes minutes; use Etherbone."""
+    regs.write("adc_cap_ctrl", 1 | (int(ext_trigger) << 1))
+    t0 = time.monotonic()
+    while not regs.read("adc_cap_status") & 2:
+        if time.monotonic() - t0 > timeout:
+            raise TimeoutError("raw capture did not complete (no samples from the receiver, or no trigger)")
+    words = []
+    for a in range(0, 4 * DEPTH, chunk):
+        words += regs.t.read(RAWCAP_BASE + 4 * a, chunk)
+    return unpack_pairs(np.asarray(words, dtype=np.uint32).reshape(4, DEPTH))
+
+
+def unpack_pairs(w):
+    """(pairs, n) uint32 words (low half = even channel) -> (2 * pairs, n) int16."""
+    lo = (w & 0xFFFF).astype(np.uint16).view(np.int16)
+    hi = (w >> 16).astype(np.uint16).view(np.int16)
+    out = np.empty((2 * w.shape[0], w.shape[1]), dtype=np.int16)
+    out[0::2], out[1::2] = lo, hi
+    return out
+
+
+def decimated_vectors(payload):
+    """Source-2 payload (uint32, 4 words per sample vector) -> (n, 8) int16, channels 0..7."""
+    p = np.asarray(payload, dtype=np.uint32)
+    p = p[: len(p) // 4 * 4].reshape(-1, 4)
+    return unpack_pairs(p.T).T

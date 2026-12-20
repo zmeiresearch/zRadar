@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+pytest>=8
+# tested with numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, pytest 9.2.0

@@ -1,0 +1,17 @@
+# JLCPCB assembly options for the LO card (hw/tools/jlc_export.py; docs: hw/README.md "JLCPCB export").
+# Assembly route (owner, 2026-11-20): JLC places the SMT parts that carry an LCSC number; the owner hand-solders
+# the through-hole RMI header and the parts below, which they buy themselves (no LCSC stock).
+
+[assembly]
+exclude_tht = true          # J1 RMI header: hand-soldered (owner, 2026-11-20)
+exclude = [
+    "TP*",                  # test points are bare pads
+    "SH*",                  # Laird BMI-S shield frames (and covers): fitted by hand after bring-up (owner, 2026-11-12)
+    "NT*",                  # Wilkinson net ties: copper only, not a part
+    # owner-supplied, hand-soldered (not orderable at JLC, 2026-11-20)
+    "J35", "J37", "J38",    # Cinch 142-0701-801 edge-launch SMA (LCSC stock 1; straddles the board edge)
+    "D2",                   # orange 0805 LED (none at LCSC)
+    "U22",                  # V940ME03-LF VCO (bought by the owner)
+    "U24", "U25",           # PAT1220-C-0DB, PAT1220-C-3DB (LCSC stock 0)
+    "FL30",                 # LFCN-6000+ (LCSC stock 0 on 2026-12-04; owner bought it from Mouser, 2026-12-04)
+]

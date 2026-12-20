@@ -1,0 +1,267 @@
+(footprint "Murata_MM8130-2600_SWF"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Murata MM8130-2600 SWF coaxial switch connector, 2.5 x 2.5 mm. Pads from the catalogue standard pattern (Murata O30E, p. 8): side lands 0.75 x 0.80 at +-1.025, +-0.95 (outer/inner 2.80/1.30 horizontally, 2.70/1.10 vertically), centre lands 0.50 x 0.58 at +-1.16 (inner gap 1.74, outer 2.90). Pad 1 = IN (top), 2 = OUT (bottom), 3-6 ground; the catalogue does not tie IN/OUT to a pattern land (assignment from the vendor model, to be confirmed on a part). 3D model: lib/3d/MM8130-2600RB8.stp, rotation as supplied by the vendor: check it in the 3D viewer. Keep the 50 ohm lines to pads 1 and 2 matched to the catalogue pattern. Courtyard 3.4 x 3.4 mm (owner, 2026-11-12): 0.25 mm beyond the copper. Probe MXHS83QH3000 (owner's choice): dia. 3.2 mm for the lowest 3.1 mm, 3.4 mm up to 12 mm, 4.3 / 5.8 mm and the right-angle head above (20.1 mm overall), so parts up to 12 mm tall (can walls with lids) may sit at the courtyard edge; nothing taller than 12 mm within 2.9 mm of the centre. (MXHS83QE3000, not chosen: dia. 4.3 mm from 3.1 mm up, would need tall parts >= 2.15 mm from the centre.)")
+	(tags "Murata MM8130 coax switch connector")
+	(property "Reference" "REF**"
+		(at 0 -2.7)
+		(layer "F.SilkS")
+		(uuid "f4cb86cf-03d4-50fc-ac3c-db9ea0a1a2de")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Murata_MM8130-2600_SWF"
+		(at 0 2.7)
+		(layer "F.Fab")
+		(uuid "44836967-5c63-557f-927a-bf1d399ab5e5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b13bcb5e-fab2-510a-9bd9-96e8c01b57dc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.250 -1.250)
+		(end 1.250 -1.250)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "7a605c97-ba71-56d8-95e5-dbbd63fcdfcd")
+	)
+	(fp_line
+		(start 1.250 -1.250)
+		(end 1.250 1.250)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "befb5691-4acb-5f26-b30d-7bcd5b47c479")
+	)
+	(fp_line
+		(start 1.250 1.250)
+		(end -1.250 1.250)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "63bcbdd0-eb39-5576-a0a9-59fc8ea4141b")
+	)
+	(fp_line
+		(start -1.250 1.250)
+		(end -1.250 -1.250)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "b5629ce7-3930-5f11-afbe-7006e87c49be")
+	)
+	(fp_line
+		(start -1.700 -1.700)
+		(end 1.700 -1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "797b938f-5587-586b-9852-962c66d3d157")
+	)
+	(fp_line
+		(start 1.700 -1.700)
+		(end 1.700 1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "d5717393-015a-5670-96f3-ccafbb12e314")
+	)
+	(fp_line
+		(start 1.700 1.700)
+		(end -1.700 1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "dedd6b64-973a-571c-bfd6-48ebbd4a12db")
+	)
+	(fp_line
+		(start -1.700 1.700)
+		(end -1.700 -1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "233082b1-8b34-5597-b018-ae0121a21b3c")
+	)
+	(fp_line
+		(start -1.250 1.250)
+		(end -0.625 1.250)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "cd0329d2-b443-516b-b1aa-0df29c6c2090")
+	)
+	(fp_line
+		(start -1.250 1.250)
+		(end -1.250 0.625)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "fcd63393-48ca-5406-af6c-63c1589cb635")
+	)
+	(fp_line
+		(start 1.250 -1.250)
+		(end 0.625 -1.250)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "51273b23-6ea0-5877-b8a1-47af97ac166b")
+	)
+	(fp_line
+		(start 1.250 -1.250)
+		(end 1.250 -0.625)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "ce749ac5-5fdd-50f0-ab9a-60393af16be0")
+	)
+	(fp_line
+		(start 1.250 1.250)
+		(end 0.625 1.250)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "ee873a8f-7fba-59cb-8332-f6621124841f")
+	)
+	(fp_line
+		(start 1.250 1.250)
+		(end 1.250 0.625)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "c436c427-966f-5092-a39f-6724830ab16d")
+	)
+	(fp_line
+		(start -1.250 -1.250)
+		(end -0.625 -1.250)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "d1be27f7-991d-5b1b-890f-88dc4e0eaec0")
+	)
+	(fp_line
+		(start -1.250 -1.250)
+		(end -1.250 -0.625)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "1231657d-b6df-5dd7-9f23-8a7811e972cd")
+	)
+	(fp_circle
+		(center 0.000 -1.950)
+		(end 0.150 -1.950)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "a55198cc-e362-5002-b5f9-e13f802b9ff4")
+	)
+	(pad "1" smd roundrect
+		(at 0.000 -1.160)
+		(size 0.500 0.580)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "16c10f9a-0b95-5350-a7e5-7a298d8edb32")
+	)
+	(pad "2" smd roundrect
+		(at 0.000 1.160)
+		(size 0.500 0.580)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f402c711-3d47-515c-acc5-c666dc1c57d1")
+	)
+	(pad "3" smd roundrect
+		(at 1.025 0.950)
+		(size 0.750 0.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "c825098a-f9c7-5204-aba0-434023405946")
+	)
+	(pad "4" smd roundrect
+		(at 1.025 -0.950)
+		(size 0.750 0.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "e39d6b20-86d5-55b8-a893-b97623e37b8b")
+	)
+	(pad "5" smd roundrect
+		(at -1.025 -0.950)
+		(size 0.750 0.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "ff893646-11d9-5bdb-a6d3-987bcdb27eac")
+	)
+	(pad "6" smd roundrect
+		(at -1.025 0.950)
+		(size 0.750 0.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "922707f1-4a65-5742-86c4-9b511b0ddec0")
+	)
+	(model "${KIPRJMOD}/../../private/hw/lib/3d/MM8130-2600RB8.stp"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 -90)
+		)
+	)
+)

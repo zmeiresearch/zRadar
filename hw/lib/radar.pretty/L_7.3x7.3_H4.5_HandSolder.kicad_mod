@@ -1,0 +1,228 @@
+(footprint "L_7.3x7.3_H4.5_HandSolder"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Inductor 7.3 x 7.3 mm, H 4.5 mm (Core Master SRI0704 / SPI0705), hand-soldering pads 2.0 x 2.5 mm, gap 4.7 mm, span 8.7 mm (stock KiCad L_7.3x7.3_H4.5: 1.5 x 2.2, gap 4.9)")
+	(tags "inductor SRI0704 SPI0705 hand soldering")
+	(property "Reference" "REF**"
+		(at 0 -4.9)
+		(layer "F.SilkS")
+		(uuid "f6e12016-68bc-53de-9873-62388ea1a60b")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "L_7.3x7.3_H4.5_HandSolder"
+		(at 0 4.9)
+		(layer "F.Fab")
+		(uuid "b483c9da-155f-5ea0-8472-4a90c1bd7bf5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1441ffb2-f803-5071-8d4d-b40698eb1c21")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -3.650 -3.650)
+		(end 3.650 -3.650)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "c2c05cb2-ebce-5937-b10e-cbea5de4e439")
+	)
+	(fp_line
+		(start 3.650 -3.650)
+		(end 3.650 3.650)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "6af83684-d3a9-5649-82e8-76e896fda1f6")
+	)
+	(fp_line
+		(start 3.650 3.650)
+		(end -3.650 3.650)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "645866db-70d1-52b1-801a-8f0899714b66")
+	)
+	(fp_line
+		(start -3.650 3.650)
+		(end -3.650 -3.650)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "6a5311ef-866e-5af7-b9c1-ce4c3967a3ab")
+	)
+	(fp_line
+		(start -4.600 -3.900)
+		(end 4.600 -3.900)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "adadc190-a2a1-5caa-a538-8d2fab4eacd8")
+	)
+	(fp_line
+		(start 4.600 -3.900)
+		(end 4.600 3.900)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "7ccb1bf2-b37c-50be-8e70-9a0c00905d83")
+	)
+	(fp_line
+		(start 4.600 3.900)
+		(end -4.600 3.900)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "6c54daa8-5207-551e-9b1b-d0a98ec8e690")
+	)
+	(fp_line
+		(start -4.600 3.900)
+		(end -4.600 -3.900)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "b59aeebc-3ae4-5fa5-9298-8ed6f223bc20")
+	)
+	(fp_line
+		(start -3.650 3.650)
+		(end -1.825 3.650)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "cf4d2372-7f69-59a7-b737-9ca462850fea")
+	)
+	(fp_line
+		(start -3.650 3.650)
+		(end -3.650 1.825)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "6d0ab32b-4b81-5507-b3d6-a9b71890570a")
+	)
+	(fp_line
+		(start 3.650 -3.650)
+		(end 1.825 -3.650)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "29ec59e1-2d6a-50da-b23c-45626dc70553")
+	)
+	(fp_line
+		(start 3.650 -3.650)
+		(end 3.650 -1.825)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "c362235d-6824-584b-81b1-f57ea18a55ab")
+	)
+	(fp_line
+		(start 3.650 3.650)
+		(end 1.825 3.650)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "be6fed5a-5cb6-5e51-9689-99bdd48760dd")
+	)
+	(fp_line
+		(start 3.650 3.650)
+		(end 3.650 1.825)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "5508cb46-1225-5a6f-b66a-75a9645dab9c")
+	)
+	(fp_line
+		(start -3.650 -3.650)
+		(end -1.825 -3.650)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "8c1b43b3-82c6-5ecc-bada-b1a0f75ce3b4")
+	)
+	(fp_line
+		(start -3.650 -3.650)
+		(end -3.650 -1.825)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "c1b9652d-6389-550a-9bf7-f0698bc1ee52")
+	)
+	(pad "1" smd roundrect
+		(at -3.350 0.000)
+		(size 2.000 2.500)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "33ef8ac7-2d0d-53e1-a19a-9bda1b24adbb")
+	)
+	(pad "2" smd roundrect
+		(at 3.350 0.000)
+		(size 2.000 2.500)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "836e1ef7-d005-5131-8c1d-b13ae16c9179")
+	)
+	(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_7.3x7.3_H4.5.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

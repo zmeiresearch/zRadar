@@ -1,0 +1,226 @@
+(footprint "Coilcraft_XGL4030-222MEC"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Coilcraft XGL4030 shielded power inductor, 4.0 x 4.0 x 3.1 mm. Recommended land pattern from Coilcraft Document 1575-4 (rev 02/19/26): pads 0.98 x 3.4, 2.37 centre to centre. 3D model lib/3d/XGL4030-222MEC.stp (vendor, not redistributed)")
+	(tags "Coilcraft XGL4030 inductor")
+	(property "Reference" "REF**"
+		(at 0 -4.0)
+		(layer "F.SilkS")
+		(uuid "6e919d8a-455b-56e6-956d-280aa1a5eeb8")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Coilcraft_XGL4030-222MEC"
+		(at 0 4.0)
+		(layer "F.Fab")
+		(uuid "eb47da41-1e7a-52a4-bee3-9af3854a7b3a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5e0404d0-6706-5aa1-80fa-8f4076b0c6aa")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -2.000 -2.000)
+		(end 2.000 -2.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "04e5a80d-daf5-5a08-81e1-c7e2a2c0e8ca")
+	)
+	(fp_line
+		(start 2.000 -2.000)
+		(end 2.000 2.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "961c137a-d2be-5224-9a0c-7e3fc890c916")
+	)
+	(fp_line
+		(start 2.000 2.000)
+		(end -2.000 2.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "6a73fe95-beb2-521c-8e4e-e7b81c81dca7")
+	)
+	(fp_line
+		(start -2.000 2.000)
+		(end -2.000 -2.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "85a9e5be-c21f-5fb1-b503-fbc05f3b7af0")
+	)
+	(fp_line
+		(start -3.000 -3.000)
+		(end 3.000 -3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "ef0376b8-969d-59e3-aa26-462ab8155c47")
+	)
+	(fp_line
+		(start 3.000 -3.000)
+		(end 3.000 3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "13db2bf9-0378-50e7-a769-2c960af3bf5c")
+	)
+	(fp_line
+		(start 3.000 3.000)
+		(end -3.000 3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "ccc6495a-990b-5251-a440-ed8c1ae05c71")
+	)
+	(fp_line
+		(start -3.000 3.000)
+		(end -3.000 -3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "3cbf2e6e-c81d-517b-bb86-9d8902577c5e")
+	)
+	(fp_line
+		(start -2.000 2.000)
+		(end -1.000 2.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "06059e39-72a2-5504-9622-26eaa23d6c6c")
+	)
+	(fp_line
+		(start -2.000 2.000)
+		(end -2.000 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "cba25236-c37d-5d0b-b5d3-c65ed52eda62")
+	)
+	(fp_line
+		(start 2.000 -2.000)
+		(end 1.000 -2.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "5895ce22-4a74-5553-b419-10abff75c453")
+	)
+	(fp_line
+		(start 2.000 -2.000)
+		(end 2.000 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "09bc9b50-57db-53e6-b3af-f1b0f250fcd8")
+	)
+	(fp_line
+		(start 2.000 2.000)
+		(end 1.000 2.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "88eee150-d94e-5a72-ac4a-44d56212a19f")
+	)
+	(fp_line
+		(start 2.000 2.000)
+		(end 2.000 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b1f1d753-de4f-5002-bba9-9fa42adbed7e")
+	)
+	(fp_line
+		(start -2.000 -2.000)
+		(end -1.000 -2.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "38966a70-f73d-56c4-bcb1-1a93be027060")
+	)
+	(fp_line
+		(start -2.000 -2.000)
+		(end -2.000 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9b45f65f-c8c7-5f99-a579-af6c58fd6a3e")
+	)
+	(pad "1" smd rect
+		(at -1.185 0.000)
+		(size 0.980 3.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "71abcfd5-d4c8-5994-8551-9ab17b76dbce")
+	)
+	(pad "2" smd rect
+		(at 1.185 0.000)
+		(size 0.980 3.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "28359ff4-1160-555c-8473-cb6d2af7d74c")
+	)
+	(model "${KIPRJMOD}/../../private/hw/lib/3d/XGL4030-222MEC.stp"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

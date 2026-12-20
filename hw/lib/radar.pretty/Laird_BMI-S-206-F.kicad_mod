@@ -1,0 +1,413 @@
+(footprint "Laird_BMI-S-206-F"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Laird BMI-S-206-F two-piece board-level shield frame, 36.83 x 33.68 x 5.08 mm (cover BMI-S-206-C). Land pattern from Laird catalog p. 12: 1.00 mm pads, outer edges 37.63 x 34.48 mm, 4 x 3.80 mm segments / 2.20 mm gaps along x, 4 x 3.80 / 2.20 along y, L corners 5.715 x 4.140 mm. All pads = pin 1 (GND): join them to the L1 ground ring and stitch it to L2 every 2-3 mm (design/SHIELD_CANS.md). F.Fab: frame (solid), cover (dash) and component keep-out 0.5 mm inside the 0.75 mm foot flange (dash). No courtyard: parts go inside the frame. Pads connect solid to zones (ground ring, no thermal reliefs). Rule areas on F.Cu (no footprints; tracks, vias, pads and pour allowed) cover the band from the outer pad edges to the component keep-out line, so DRC flags any part whose courtyard reaches under the wall, the foot or the cover skirt.")
+	(tags "Laird BMI-S shield can frame RF")
+	(property "Reference" "REF**"
+		(at 0 -18.440 0)
+		(layer "F.Fab")
+		(uuid "dfef6e45-5cfd-5a32-9376-a2e6d36bc837")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Laird_BMI-S-206-F"
+		(at 0 18.440 0)
+		(layer "F.Fab")
+		(uuid "739d8174-417d-5a77-b740-e74971499b18")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0.000 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f8ed2607-0b94-5fdd-9972-ffc7e6a10673")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0.000 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6480e8c7-42a8-5d91-be0d-52454947526a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd allow_missing_courtyard)
+	(fp_rect
+		(start -18.415 -16.840)
+		(end 18.415 16.840)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "cb328e46-1dcb-5ccd-8155-cbc17c8e74cb")
+	)
+	(fp_rect
+		(start -18.645 -17.070)
+		(end 18.645 17.070)
+		(stroke
+			(width 0.1)
+			(type dash)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "88ccfa66-ca8b-5285-9277-7592e9ca2500")
+	)
+	(fp_rect
+		(start -17.165 -15.590)
+		(end 17.165 15.590)
+		(stroke
+			(width 0.1)
+			(type dash)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "67efe5f7-b79c-59e2-8b1b-bdcfa14cf38e")
+	)
+	(pad "1" smd rect
+		(at -9.0000 -16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "942c5e08-f9c2-55a4-b31b-05e8ba7557b9")
+	)
+	(pad "1" smd rect
+		(at -9.0000 16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "7ce83b6e-43fe-5726-bfbd-81cefb7405cc")
+	)
+	(pad "1" smd rect
+		(at -3.0000 -16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "1b31f246-e174-5949-a813-adf83fe99745")
+	)
+	(pad "1" smd rect
+		(at -3.0000 16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "7d910e16-b43b-53a3-8e4f-85ebbfb63054")
+	)
+	(pad "1" smd rect
+		(at 3.0000 -16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "035f1efb-3816-5416-83b1-0a568f2f7494")
+	)
+	(pad "1" smd rect
+		(at 3.0000 16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "6e5e86de-c925-59ab-b9c5-e1d2d5d3e8d6")
+	)
+	(pad "1" smd rect
+		(at 9.0000 -16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "bedb3f1a-1bd0-5ade-a31a-fe7b631e78d7")
+	)
+	(pad "1" smd rect
+		(at 9.0000 16.7400)
+		(size 3.8000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "107c998e-5782-55e8-adf8-7f8af5c3410c")
+	)
+	(pad "1" smd rect
+		(at -18.3150 -9.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "3d60ce16-8cc7-5fb4-bf05-0b72895c8c14")
+	)
+	(pad "1" smd rect
+		(at 18.3150 -9.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "b07ace4d-341a-5684-9900-226c1fba7430")
+	)
+	(pad "1" smd rect
+		(at -18.3150 -3.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "d80d43f3-6c1c-5124-9029-089283ea5029")
+	)
+	(pad "1" smd rect
+		(at 18.3150 -3.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "3fe7f166-e103-58c5-885c-e1a3d04d7515")
+	)
+	(pad "1" smd rect
+		(at -18.3150 3.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "2e7b6945-aac7-5786-9cf6-98115a48b97f")
+	)
+	(pad "1" smd rect
+		(at 18.3150 3.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "f56c657f-96c8-504e-9478-17f6f4d6876b")
+	)
+	(pad "1" smd rect
+		(at -18.3150 9.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "9374b4de-0a0e-5dc1-a5cc-e2bd3036df24")
+	)
+	(pad "1" smd rect
+		(at 18.3150 9.0000)
+		(size 1.0000 3.8000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(uuid "5badc4db-da27-5408-aaa0-38bd57be7bee")
+	)
+	(pad "1" smd custom
+		(at -18.3150 -16.7400)
+		(size 1.0000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy -0.5000 -0.5000) (xy 5.2150 -0.5000) (xy 5.2150 0.5000) (xy 0.5000 0.5000) (xy 0.5000 3.6400) (xy -0.5000 3.6400)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "f56fa31d-5c9b-56d7-920f-5997a97cf603")
+	)
+	(pad "1" smd custom
+		(at -18.3150 16.7400)
+		(size 1.0000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy -0.5000 0.5000) (xy 5.2150 0.5000) (xy 5.2150 -0.5000) (xy 0.5000 -0.5000) (xy 0.5000 -3.6400) (xy -0.5000 -3.6400)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "31f2caf1-0cb4-5a77-b8ff-bc39ebca209e")
+	)
+	(pad "1" smd custom
+		(at 18.3150 -16.7400)
+		(size 1.0000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy 0.5000 -0.5000) (xy -5.2150 -0.5000) (xy -5.2150 0.5000) (xy -0.5000 0.5000) (xy -0.5000 3.6400) (xy 0.5000 3.6400)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "8f2b1d43-13c1-5a63-b6e7-93f4fc2daf06")
+	)
+	(pad "1" smd custom
+		(at 18.3150 16.7400)
+		(size 1.0000 1.0000)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(zone_connect 2)
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy 0.5000 0.5000) (xy -5.2150 0.5000) (xy -5.2150 -0.5000) (xy -0.5000 -0.5000) (xy -0.5000 -3.6400) (xy 0.5000 -3.6400)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "a3d46da8-c7a1-5a1b-b7bd-7f8779b8e683")
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "ad9eb4ed-717f-56f1-a843-be73385c7be2")
+		(name "Shield frame keep-out top")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy -18.8150 -17.2400) (xy 18.8150 -17.2400) (xy 18.8150 -15.5900) (xy -18.8150 -15.5900)
+			)
+		)
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "bdfc39e4-a788-55d2-8291-e40cffcb658e")
+		(name "Shield frame keep-out bottom")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy -18.8150 15.5900) (xy 18.8150 15.5900) (xy 18.8150 17.2400) (xy -18.8150 17.2400)
+			)
+		)
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "fda1f9af-0983-5e56-9409-7aa0ab44caa2")
+		(name "Shield frame keep-out left")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy -18.8150 -15.5900) (xy -17.1650 -15.5900) (xy -17.1650 15.5900) (xy -18.8150 15.5900)
+			)
+		)
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "6cfdafb4-5d14-5681-98a2-194b2eeecb13")
+		(name "Shield frame keep-out right")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy 17.1650 -15.5900) (xy 18.8150 -15.5900) (xy 18.8150 15.5900) (xy 17.1650 15.5900)
+			)
+		)
+	)
+	(embedded_fonts no)
+)

@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1736" height="572" viewBox="0 0 1736 572"><rect width="1736" height="572" fill="#ffffff"/>
+<style>
+ text{font-family:Helvetica,Arial,sans-serif}
+ .title{font-size:20px;font-weight:700;fill:#1a202c}
+ .t1{font-size:13px;font-weight:700;fill:#1a202c}
+ .t2{font-size:12px;fill:#2d3748}
+ .rt{font-size:13px;font-weight:700;fill:#744210}
+ .ri{font-size:11px;font-weight:700;fill:#9c4221}
+ .note{font-size:11px;fill:#4a5568}
+ .pl{font-size:11px;font-weight:700;fill:#2a4365}
+ .inp{fill:#edf2f7;stroke:#718096;stroke-width:1.5}
+ .prot{fill:#fed7d7;stroke:#c53030;stroke-width:1.5}
+ .buck{fill:#bee3f8;stroke:#2b6cb0;stroke-width:1.5}
+ .filt{fill:#e9d8fd;stroke:#6b46c1;stroke-width:1.5}
+ .ldo{fill:#c6f6d5;stroke:#2f855a;stroke-width:1.5}
+ .load{fill:#ffffff;stroke:#718096;stroke-width:1.2}
+ .rail{fill:#feebc8;stroke:#c05621;stroke-width:1.5}
+ .ar{fill:none;stroke:#4a5568;stroke-width:1.6}
+ .ln{fill:none;stroke:#c05621;stroke-width:3}
+</style>
+<defs><marker id="h" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#4a5568"/></marker></defs>
+<text x="20" y="30" class="title">LO card power tree (design input rev 0.3.9)</text>
+<rect x="20" y="288" width="210" height="63" rx="6" class="inp"/>
+<text x="125.0" y="309.5" class="t1" text-anchor="middle">RMI J1</text>
+<text x="125.0" y="324.5" class="t2" text-anchor="middle">6V5 pins 1-3, 12V pin 4</text>
+<text x="125.0" y="339.5" class="ri" text-anchor="middle">6V5 270 / 320 mA, 12V 0 / 0 mA</text>
+<path d="M230,320 L270,320" class="ln"/>
+<path d="M270,220 L270,420" class="ln"/>
+<path d="M270,220 L293,220" class="ar" marker-end="url(#h)"/>
+<rect x="296" y="196" width="210" height="48" rx="6" class="filt"/>
+<text x="401.0" y="217.0" class="t1" text-anchor="middle">FB1 + 10 uF + 100 nF</text>
+<text x="401.0" y="232.0" class="t2" text-anchor="middle">(rmi sheet)</text>
+<path d="M506,220 L520,220" class="ln"/>
+<rect x="520" y="206" width="104" height="28" rx="14" class="rail"/>
+<text x="572.0" y="225" class="rt" text-anchor="middle">+6V5</text>
+<text x="572.0" y="248" class="ri" text-anchor="middle">270 / 320 mA</text>
+<path d="M624,220 L650,220" class="ln"/>
+<path d="M650,100 L650,340" class="ln"/>
+<path d="M650,100 L673,100" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="61" width="210" height="78" rx="6" class="ldo"/>
+<text x="781.0" y="82.0" class="t1" text-anchor="middle">U10 TPS7A47 (ANY-OUT)</text>
+<text x="781.0" y="97.0" class="t2" text-anchor="middle">LDO 6.0 V, EN = GAIN_EN</text>
+<text x="781.0" y="112.0" class="t2" text-anchor="middle">link R100</text>
+<text x="781.0" y="127.0" class="pl" text-anchor="middle">loss 86 / 105 mW, dTj 3 / 3 K</text>
+<path d="M886,100 L900,100" class="ln"/>
+<rect x="900" y="86" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="105" class="rt" text-anchor="middle">+6V0</text>
+<text x="952.0" y="128" class="ri" text-anchor="middle">154 / 188 mA</text>
+<path d="M1004,100 L1030,100" class="ln"/>
+<path d="M1030,100 L1053,100" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="61" width="270" height="78" rx="6" class="load"/>
+<text x="1191.0" y="82.0" class="t1" text-anchor="middle">PMA3-T + PMA3-L (links R300/R310)</text>
+<text x="1191.0" y="97.0" class="t2" text-anchor="middle">2 x 77 mA typ, 94 max at 6 V</text>
+<text x="1191.0" y="112.0" class="t2" text-anchor="middle">(datasheet p. 2)</text>
+<text x="1191.0" y="127.0" class="ri" text-anchor="middle">154 / 188 mA</text>
+<path d="M650,220 L673,220" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="181" width="210" height="78" rx="6" class="ldo"/>
+<text x="781.0" y="202.0" class="t1" text-anchor="middle">U11 TPS7A47 (ANY-OUT)</text>
+<text x="781.0" y="217.0" class="t2" text-anchor="middle">LDO 5.0 V</text>
+<text x="781.0" y="232.0" class="t2" text-anchor="middle">link R101</text>
+<text x="781.0" y="247.0" class="pl" text-anchor="middle">loss 137 / 152 mW, dTj 4 / 5 K</text>
+<path d="M886,220 L900,220" class="ln"/>
+<rect x="900" y="206" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="225" class="rt" text-anchor="middle">+5V0</text>
+<text x="952.0" y="248" class="ri" text-anchor="middle">86 / 97 mA</text>
+<path d="M1004,220 L1030,220" class="ln"/>
+<path d="M1030,180 L1030,260" class="ln"/>
+<path d="M1030,180 L1053,180" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="148" width="270" height="63" rx="6" class="load"/>
+<text x="1191.0" y="169.5" class="t1" text-anchor="middle">LMX2491 Vcp 10-19 mA (Icp 1.6-3.1 mA),</text>
+<text x="1191.0" y="184.5" class="t2" text-anchor="middle">HSWA2 VDD 0.2 mA</text>
+<text x="1191.0" y="199.5" class="ri" text-anchor="middle">15 / 20 mA</text>
+<path d="M1030,260 L1053,260" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="221" width="210" height="78" rx="6" class="ldo"/>
+<text x="1161.0" y="242.0" class="t1" text-anchor="middle">U13 TPS7A94</text>
+<text x="1161.0" y="257.0" class="t2" text-anchor="middle">LDO 3.3 V, PG</text>
+<text x="1161.0" y="272.0" class="t2" text-anchor="middle">link R123</text>
+<text x="1161.0" y="287.0" class="pl" text-anchor="middle">loss 176 / 185 mW, dTj 8 / 9 K</text>
+<path d="M1266,260 L1280,260" class="ln"/>
+<rect x="1280" y="246" width="104" height="28" rx="14" class="rail"/>
+<text x="1332.0" y="265" class="rt" text-anchor="middle">+3V3</text>
+<text x="1332.0" y="288" class="ri" text-anchor="middle">55 / 60 mA</text>
+<path d="M1384,260 L1410,260" class="ln"/>
+<path d="M1410,260 L1433,260" class="ar" marker-end="url(#h)"/>
+<rect x="1436" y="228" width="270" height="63" rx="6" class="load"/>
+<text x="1571.0" y="249.5" class="t1" text-anchor="middle">LMX2491 Vcc 50 mA (fPD 100 MHz),</text>
+<text x="1571.0" y="264.5" class="t2" text-anchor="middle">EEPROM, gates, LEDs, 4.7k pull-ups</text>
+<text x="1571.0" y="279.5" class="ri" text-anchor="middle">55 / 60 mA</text>
+<path d="M650,340 L673,340" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="301" width="210" height="78" rx="6" class="ldo"/>
+<text x="781.0" y="322.0" class="t1" text-anchor="middle">U19 TPS7A47 (ANY-OUT straps)</text>
+<text x="781.0" y="337.0" class="t2" text-anchor="middle">LDO 5.1 V (3.1 V for HMC431)</text>
+<text x="781.0" y="352.0" class="t2" text-anchor="middle">link R145</text>
+<text x="781.0" y="367.0" class="pl" text-anchor="middle">loss 41 / 50 mW, dTj 1 / 2 K</text>
+<path d="M886,340 L900,340" class="ln"/>
+<rect x="900" y="326" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="345" class="rt" text-anchor="middle">+V_VCO</text>
+<text x="952.0" y="368" class="ri" text-anchor="middle">26 / 32 mA</text>
+<path d="M1004,340 L1030,340" class="ln"/>
+<path d="M1030,340 L1053,340" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="316" width="210" height="48" rx="6" class="filt"/>
+<text x="1161.0" y="337.0" class="t1" text-anchor="middle">R223 4.7 ohm + C219 4.7 uF</text>
+<text x="1161.0" y="352.0" class="t2" text-anchor="middle">RC post-filter (pll sheet)</text>
+<path d="M1266,340 L1280,340" class="ln"/>
+<rect x="1280" y="326" width="104" height="28" rx="14" class="rail"/>
+<text x="1332.0" y="345" class="rt" text-anchor="middle">VCO_VCC</text>
+<text x="1332.0" y="368" class="ri" text-anchor="middle">26 / 32 mA</text>
+<path d="M1384,340 L1410,340" class="ln"/>
+<path d="M1410,340 L1433,340" class="ar" marker-end="url(#h)"/>
+<rect x="1436" y="308" width="270" height="63" rx="6" class="load"/>
+<text x="1571.0" y="329.5" class="t1" text-anchor="middle">V940ME03-LF VCO</text>
+<text x="1571.0" y="344.5" class="t2" text-anchor="middle">26 mA typ, 32 max (datasheet)</text>
+<text x="1571.0" y="359.5" class="ri" text-anchor="middle">26 / 32 mA</text>
+<path d="M270,420 L293,420" class="ar" marker-end="url(#h)"/>
+<rect x="296" y="396" width="210" height="48" rx="6" class="filt"/>
+<text x="401.0" y="417.0" class="t1" text-anchor="middle">FB2 + 10 uF + 100 nF</text>
+<text x="401.0" y="432.0" class="t2" text-anchor="middle">(rmi sheet)</text>
+<path d="M506,420 L520,420" class="ln"/>
+<rect x="520" y="406" width="104" height="28" rx="14" class="rail"/>
+<text x="572.0" y="425" class="rt" text-anchor="middle">+12V</text>
+<text x="572.0" y="448" class="ri" text-anchor="middle">0 / 0 mA</text>
+<path d="M624,420 L650,420" class="ln"/>
+<path d="M650,420 L673,420" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="388" width="210" height="63" rx="6" class="ldo"/>
+<text x="781.0" y="409.5" class="t1" text-anchor="middle">U12 TPS7A47 (DNP)</text>
+<text x="781.0" y="424.5" class="t2" text-anchor="middle">LDO 10 V</text>
+<text x="781.0" y="439.5" class="t2" text-anchor="middle">link R102 (DNP)</text>
+<path d="M886,420 L900,420" class="ln"/>
+<rect x="900" y="406" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="425" class="rt" text-anchor="middle">+10V</text>
+<text x="952.0" y="448" class="ri" text-anchor="middle">0 / 0 mA</text>
+<path d="M1004,420 L1030,420" class="ln"/>
+<path d="M1030,420 L1053,420" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="388" width="270" height="63" rx="6" class="load"/>
+<text x="1191.0" y="409.5" class="t1" text-anchor="middle">OPA210 active loop-filter</text>
+<text x="1191.0" y="424.5" class="t2" text-anchor="middle">option only (DNP): 0 mA</text>
+<text x="1191.0" y="439.5" class="ri" text-anchor="middle">0 / 0 mA</text>
+<rect x="20" y="480" width="18" height="14" class="inp"/><text x="44" y="492" class="note">input</text>
+<rect x="190" y="480" width="18" height="14" class="prot"/><text x="214" y="492" class="note">protection</text>
+<rect x="360" y="480" width="18" height="14" class="buck"/><text x="384" y="492" class="note">buck converter</text>
+<rect x="530" y="480" width="18" height="14" class="filt"/><text x="554" y="492" class="note">filter / link</text>
+<rect x="700" y="480" width="18" height="14" class="ldo"/><text x="724" y="492" class="note">LDO / load switch</text>
+<rect x="870" y="480" width="18" height="14" class="load"/><text x="894" y="492" class="note">load</text>
+<rect x="1040" y="480" width="26" height="14" rx="7" class="rail"/><text x="1072" y="492" class="note">rail (net), current typ / max; "loss" = regulator dissipation typ / max, dTj from theta-JA</text>
+<text x="20" y="524" class="note">PGOOD (RMI pin 23) = PG of the 3.3 V TPS7A94; the TPS7A47s have no PG pin (+6V0, +V_VCO unmonitored). Every rail has a 0 ohm link with test points on</text>
+<text x="20" y="540" class="note">both sides. 6V5 budget 0.45 A.</text>
+</svg>

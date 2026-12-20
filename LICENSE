@@ -1,0 +1,41 @@
+zRadar: 5.8 GHz FMCW drone-detection radar
+Copyright (c) 2026 Zmei Research
+Source location: https://github.com/zmeiresearch/zRadar
+
+This repository holds hardware designs, software and documentation under three
+licences. The full texts are in LICENSES/. When a file matches more than one
+rule below, the first matching rule applies.
+
+1. Third-party files (licence of their origin, details in NOTICE)
+   - datasheets/ecp5/colorlight/colorlight_i9_v7.x.md      Apache-2.0
+   - hw/lib/downloads/trellis/iodb45.json                    CC0-1.0
+
+2. Software: Apache License 2.0 (LICENSES/Apache-2.0.txt)
+   SPDX-License-Identifier: Apache-2.0
+   All source code and build or test scripts, wherever they are: *.py, *.sh,
+   and everything in gw/, host/, sim/ and tools/ (with their configuration
+   and test data). This includes the generators and checks in hw/tools/.
+
+3. Hardware: CERN Open Hardware Licence Version 2 - Weakly Reciprocal
+   (LICENSES/CERN-OHL-W-2.0.txt)
+   SPDX-License-Identifier: CERN-OHL-W-2.0
+   The design files in hw/: KiCad projects, schematics, PCBs, design rules,
+   symbol and footprint libraries, library tables, fabrication settings
+   (jlc.toml) and the BOM/CPL data that goes with them.
+
+4. Documentation: Creative Commons Attribution 4.0 International
+   (LICENSES/CC-BY-4.0.txt)
+   SPDX-License-Identifier: CC-BY-4.0
+   Everything else: Markdown documents, design inputs, diagrams (drawio,
+   PNG, SVG), measurement and design data (CSV, TXT), the work log and
+   the agent skills in .claude/.
+
+Not included: vendor datasheets, vendor CAD libraries and vendor 3D models
+are not redistributed. The PCBs reference 3D models under
+../../private/hw/lib/3d/ and symbols reference datasheets under
+../../private/datasheets/; those paths are absent in a public checkout
+(the 3D view shows gaps). datasheets/INDEX.md links to the official
+vendor documents.
+
+All files are provided "as is", without warranty of any kind; see the
+respective licence text.

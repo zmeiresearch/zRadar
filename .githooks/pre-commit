@@ -1,0 +1,4 @@
+#!/bin/sh
+# Publish guard: refuse a commit that contains anything not publishable (rules in tools/publish_audit.py).
+# Enable once per clone: git config core.hooksPath .githooks
+exec python3 -I "$(git rev-parse --show-toplevel)/tools/publish_audit.py" --check --staged

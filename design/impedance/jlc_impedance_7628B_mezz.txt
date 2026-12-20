@@ -1,0 +1,128 @@
+Impedance Tolerance (±):
+%
+Impedance (Ω)
+Type
+Signal Layer
+Top Ref
+Bottom Ref
+Trace Width
+Trace Spacing
+Impedance trace to copper
+50
+Coplanar Single Ended
+L
+1
+/
+L
+2
+0.6904
+/
+0.2499
+50
+Coplanar Single Ended
+L
+1
+/
+L
+2
+0.6050
+/
+0.1999
+50
+Coplanar Single Ended
+L
+1
+/
+L
+2
+0.7473
+/
+0.3000
+50
+Single Ended (Non coplanar)
+L
+1
+/
+L
+2
+0.9949
+/
+/
+70.7
+Single Ended (Non coplanar)
+L
+1
+/
+L
+2
+0.5001
+/
+/
+70.7
+Coplanar Single Ended
+L
+1
+/
+L
+2
+0.3058
+/
+0.3000
+100
+Differential Pair (Non coplanar)
+L
+1
+/
+L
+2
+0.2764
+0.1501
+/
+Layer
+Material
+Thickness (mil)
+Thickness (mm)
+L1
+Outer Copper Weight1oz
+1.38
+0.0350
+Prepreg
+7628, RC 49%, 8.6 mil
+8.58
+0.2180
+Prepreg
+7628, RC 49%, 8.6 mil
+8.58
+0.2180
+Prepreg
+2116 RC54% 4.9mil
+4.58
+0.1164
+L2
+Core
+L3
+Inner Copper Weight
+0.4mm H/HOZ without copper
+Inner Copper Weight
+0.60
+15.75
+0.60
+0.0152
+0.4000
+0.0152
+Prepreg
+2116 RC54% 4.9mil
+4.58
+0.1164
+Prepreg
+7628, RC 49%, 8.6 mil
+8.58
+0.2180
+Prepreg
+7628, RC 49%, 8.6 mil
+8.58
+0.2180
+L4
+Outer Copper Weight1oz
+1.38
+0.0350

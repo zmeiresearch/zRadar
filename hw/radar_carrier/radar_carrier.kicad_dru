@@ -1,0 +1,53 @@
+(version 1)
+(rule "Diff_100 intra-pair skew"
+  (constraint skew (max 0.7mm) (within_diff_pairs))
+  (condition "A.NetClass == 'Diff_100' && A.inDiffPair('*')"))
+(rule "IF intra-pair skew"
+  (constraint skew (max 5mm) (within_diff_pairs))
+  (condition "A.NetClass == 'IF_Diff' && A.inDiffPair('*')"))
+(rule "USB intra-pair skew"
+  (constraint skew (max 0.5mm) (within_diff_pairs))
+  (condition "A.NetClass == 'USB_90' && A.inDiffPair('*')"))
+(rule "Diff pairs coupled"
+  (constraint diff_pair_uncoupled (max 3mm))
+  (condition "A.NetClass == 'IF_Diff' || A.NetClass == 'USB_90'"))
+(rule "Diff_100 coupled"
+  (constraint diff_pair_uncoupled (max 5mm))
+  (condition "A.NetClass == 'Diff_100'"))
+(rule "Connector pairs skew"
+  (constraint skew (max 3mm) (within_diff_pairs))
+  (condition "A.NetName == '/J*_REF_*' || A.NetName == '/clocks/REFOUT_*' || A.NetName == '/ETH*'"))
+(rule "Connector pairs uncoupled REF"
+  (constraint diff_pair_uncoupled (max 6mm))
+  (condition "A.NetName == '/J*_REF_*' || A.NetName == '/clocks/REFOUT_*'"))
+(rule "Connector pairs uncoupled ETH IF"
+  (constraint diff_pair_uncoupled (max 10mm))
+  (condition "A.NetName == '/ETH*' || A.NetName == '/J?.IF*'"))
+(rule "IF pair clearance"
+  (constraint clearance (min 0.3mm))
+  (condition "A.Type == 'Track' && A.NetClass == 'IF_Diff' && B.NetClass != 'IF_Diff' && B.Type != 'Pad'"))
+(rule "Clock clearance"
+  (constraint clearance (min 0.3mm))
+  (condition "A.Type == 'Track' && A.NetClass == 'Clock_SE' && B.NetClass != 'Clock_SE' && B.Type != 'Pad'"))
+(rule "Switch node clearance"
+	(constraint clearance (min 0.21mm))
+	(condition "A.Type == 'Track' && A.hasNetclass('SW') && B.NetClass != 'SW' && B.Type != 'Pad'")
+)
+(rule "No via in or near SMD pads"
+  (constraint physical_hole_clearance (min 0.25mm))
+  (condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && (B.existsOnLayer('F.Cu') || B.existsOnLayer('B.Cu')) && !((B.memberOfFootprint('U81') && B.Pad_Number == '17') || (B.memberOfFootprint('U87') && B.Pad_Number == '11') || (B.memberOfFootprint('U89') && B.Pad_Number == '11') || (B.memberOfFootprint('U90') && B.Pad_Number == '11') || (B.memberOfFootprint('U91') && B.Pad_Number == '11') || (B.memberOfFootprint('U95') && B.Pad_Number == '25') || (B.memberOfFootprint('U96') && B.Pad_Number == '65'))"))
+(rule "PTH pad annular ring"
+  (constraint annular_width (min 0.15mm))
+  (condition "A.Type == 'Pad'"))
+(rule "Standoff vs socket courtyard"
+  (constraint courtyard_clearance (min -0.6mm))
+  (condition "(A.Reference == 'H1' || A.Reference == 'H2' || A.Reference == 'H3' || A.Reference == 'H4' || A.Reference == 'H5' || A.Reference == 'H6' || A.Reference == 'H7' || A.Reference == 'H8' || A.Reference == 'H9' || A.Reference == 'H10' || A.Reference == 'H11' || A.Reference == 'H12') && (B.Reference == 'J1' || B.Reference == 'J2' || B.Reference == 'J3')"))
+(rule "J60 NPTH vs own pads"
+  (constraint hole_clearance (min 0.15mm))
+  (condition "A.Reference == 'J60'"))
+(rule "Zone edge setback"
+  (constraint edge_clearance (min 0.5mm))
+  (condition "A.Type == 'Zone'"))
+(rule "Diff pair pour clearance"
+  (constraint clearance (min 1.0mm))
+  (condition "A.Type == 'Zone' && B.Type == 'Track' && (B.NetClass == 'Diff_100' || B.NetClass == 'IF_Diff')"))

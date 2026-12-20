@@ -1,0 +1,150 @@
+"""Command line: python -m radarhost (--port /dev/tty.usbserial-XXXX1 | --ip 192.168.1.50) <command>
+
+info | status | link | leds U0 U1 | clocks | stream-test --dst PC_IP [--rate MB/s] | run --dst PC_IP [--frames N] | sync [--tps 0/1] [--v6v5 0/1] [--duty-tps %] [--duty-6v5 %] [--phase %] | ad9508-reset [us]
+"""
+import argparse
+import sys
+
+from .board import Board
+from .regs import DEFAULT_CSR, Regs
+from .uartbone import UartBone
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="radarhost", description=__doc__)
+    link = ap.add_mutually_exclusive_group(required=True)
+    link.add_argument("--port", help="serial port of the FT2232H channel B (macOS: the ...1 of the pair): UARTbone")
+    link.add_argument("--ip", help="board IP address (default build 192.168.1.50): Etherbone over UDP 1234")
+    ap.add_argument("--baud", type=int, default=115_200)
+    ap.add_argument("--csr", default=str(DEFAULT_CSR), help="csr.csv of the loaded bitstream (default %(default)s)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("info")
+    sub.add_parser("status")
+    sub.add_parser("link")
+    p = sub.add_parser("leds")
+    p.add_argument("usr0", type=int)
+    p.add_argument("usr1", type=int)
+    sub.add_parser("clocks")
+    p = sub.add_parser("sync", help="2.000 MHz buck sync (G1)")
+    p.add_argument("--tps", type=int, choices=(0, 1))
+    p.add_argument("--v6v5", type=int, choices=(0, 1))
+    p.add_argument("--duty-tps", type=int)
+    p.add_argument("--duty-6v5", type=int)
+    p.add_argument("--phase", type=int, help="LM53603 edge after the TPS edge, %% of the period")
+    p = sub.add_parser("ad9508-reset")
+    p.add_argument("us", type=int, nargs="?", default=10)
+    p = sub.add_parser("stream-test", help="G2: test-counter stream, received and checked here")
+    p.add_argument("--dst", required=True, help="this PC's IP address on the board's network")
+    p.add_argument("--udp-port", type=int, default=5000)
+    p.add_argument("--words", type=int, default=320, help="payload words per packet (default %(default)s, max 362)")
+    p.add_argument("--rate", type=float, default=40.0, help="payload MB/s (default 40 = one face, PROCESSING.md §2); 0 = max")
+    p.add_argument("--seconds", type=float, default=5.0)
+    p = sub.add_parser("run", help="G6: chirps + decimated stream -> frames -> radarsim.process_frame (AFE aligned, LO running)")
+    p.add_argument("--dst", required=True, help="this PC's IP address on the board's network")
+    p.add_argument("--udp-port", type=int, default=5000)
+    p.add_argument("--config", choices=("bench", "default"), default="bench", help="radarsim preset (default %(default)s)")
+    p.add_argument("--channels", default=None, help="AFE channels 1..8 in array order (bench default 7,5 = J1, J2 IF1)")
+    p.add_argument("--frames", type=int, default=None, help="stop after N processed frames")
+    p.add_argument("--seconds", type=float, default=None, help="stop after this time (default: until Ctrl-C)")
+    p.add_argument("--no-process", action="store_true", help="assemble and count frames only")
+    p.add_argument("--record", help="save every assembled frame's codes to this .npz (raw, before processing)")
+    a = ap.parse_args(argv)
+
+    if a.ip:
+        from .etherbone import Etherbone
+        transport = Etherbone(a.ip)
+    else:
+        transport = UartBone(a.port, a.baud)
+    board = Board(Regs(transport, a.csr))
+    if a.cmd == "info":
+        print(board.info())
+    elif a.cmd == "status":
+        print(board.status())
+    elif a.cmd == "link":
+        bad = board.link_test(256)
+        print(f"scratch write/read: {bad} errors in 256")
+        return 1 if bad else 0
+    elif a.cmd == "leds":
+        board.set_leds(a.usr0, a.usr1)
+    elif a.cmd == "clocks":
+        print(board.clocks())
+    elif a.cmd == "sync":
+        board.buck_sync(tps=a.tps, v6v5=a.v6v5, duty_tps=a.duty_tps, duty_6v5=a.duty_6v5, phase_6v5=a.phase)
+        print(board.clocks())
+    elif a.cmd == "ad9508-reset":
+        board.ad9508_reset(a.us)
+    elif a.cmd == "stream-test":
+        import socket
+        from .stream import receive
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)       # bind before starting, so nothing is missed
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
+        sock.bind(("", a.udp_port))
+        board.check()
+        gap = board.stream_start(a.dst, a.udp_port, a.words, a.rate or None)
+        try:
+            st = receive(seconds=a.seconds, sock=sock)
+        finally:
+            sent = board.stream_stop()
+            sock.close()
+        print(f"gap {gap} cycles; sent {sent} packets (counter since start of the bitstream)")
+        print(f"received {st.packets} packets, {st.mbyte_per_s:.1f} MB/s (incl. headers), lost {st.lost}, "
+              f"payload errors {st.bad_payload}, foreign {st.foreign} {st.errors}")
+        return 1 if (st.lost or st.bad_payload or not st.packets) else 0
+    elif a.cmd == "run":
+        return _run(board, a)
+    return 0
+
+
+def _run(board, a):
+    import pathlib
+    sim = pathlib.Path(__file__).resolve().parents[2] / "sim"
+    if str(sim) not in sys.path:
+        sys.path.insert(0, str(sim))
+    import numpy as np
+    from radarsim import RadarConfig, process_frame
+    from .frames import FrameAssembler, Receiver, run, to_radarsim
+
+    cfg = RadarConfig.bench() if a.config == "bench" else RadarConfig.default()
+    chans = tuple(int(c) for c in a.channels.split(",")) if a.channels else None
+    asm = FrameAssembler(cfg.waveform.n_chirps, cfg.n_dec, n_tx=2)       # the gateware alternates Tx every chirp
+    recorded = []
+
+    def handle(f):
+        if a.record:
+            recorded.append((f.number, f.codes.copy(), f.complete.copy()))
+        line = f"frame {f.number:6d} {'ok ' if f.ok else f'missing {int((~f.complete).sum())} chirps'}"
+        if not a.no_process:
+            prod = process_frame(to_radarsim(f, cfg, chans), cfg)
+            dets = prod.detections
+            line += f"  {len(dets)} det" + "".join(
+                f" | {d.range_m:6.1f} m {d.velocity_mps:+5.1f} m/s az {d.az_deg:+5.1f} {d.snr_db:4.1f} dB" for d in dets[:3])
+        print(line, flush=True)
+
+    board.check()
+    with Receiver(a.udp_port) as rx:
+        board.decimated_stream(a.dst, a.udp_port, n_dec=cfg.n_dec)
+        board.chirp_timing(run=True, chirps=cfg.waveform.n_chirps, period_us=cfg.waveform.t_chirp_s * 1e6,
+                           win_start_us=cfg.waveform.t_win_start_s * 1e6)
+        try:
+            rs = run(asm, rx, handle, seconds=a.seconds, frames=a.frames)
+        except KeyboardInterrupt:
+            rs = None
+        finally:
+            board.chirp_timing(run=False)
+            board.regs.write("udp_ctrl", 0)
+    st = asm.stats
+    print(f"assembler: {st}")
+    if rs:
+        t = np.array(rs.proc_s) if rs.proc_s else np.zeros(1)
+        print(f"processed {rs.frames_processed}, skipped {rs.frames_skipped} (processing behind), "
+              f"per frame {1e3 * t.mean():.0f} ms mean / {1e3 * t.max():.0f} ms max (frame period "
+              f"{cfg.waveform.n_chirps * cfg.waveform.t_chirp_s * 1e3:.1f} ms)")
+    print(f"board: {board.adc_status()}")
+    if a.record and recorded:
+        np.savez_compressed(a.record, numbers=np.array([r[0] for r in recorded]),
+                            codes=np.stack([r[1] for r in recorded]), complete=np.stack([r[2] for r in recorded]))
+    return 1 if (st.lost or st.incomplete or st.tx_mismatch) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

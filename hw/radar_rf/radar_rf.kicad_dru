@@ -1,0 +1,33 @@
+(version 1)
+(rule "REF pair skew"
+  (constraint skew (max 3mm) (within_diff_pairs))
+  (condition "A.NetClass == 'Diff_100' && A.inDiffPair('*')"))
+(rule "REF pair coupled"
+  (constraint diff_pair_uncoupled (max 6mm))
+  (condition "A.NetClass == 'Diff_100'"))
+(rule "RF on L1 only"
+  (layer inner)
+  (constraint disallow track)
+  (condition "A.NetClass == 'RF_50'"))
+(rule "RF on L1 only, bottom"
+  (layer "B.Cu")
+  (constraint disallow track)
+  (condition "A.NetClass == 'RF_50'"))
+(rule "RF track gap"
+  (constraint clearance (min 0.25mm))
+  (condition "A.Type == 'Track' && A.NetClass == 'RF_50' && B.NetClass != 'RF_50' && B.Type != 'Pad'"))
+(rule "Tune line clearance"
+  (constraint clearance (min 0.3mm))
+  (condition "A.Type == 'Track' && A.NetClass == 'Analog_Tune' && B.NetClass != 'Analog_Tune' && B.Type != 'Pad'"))
+(rule "No via in or near SMD pads"
+(constraint physical_hole_clearance (min 0.15mm))
+  (condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && (B.existsOnLayer('F.Cu') || B.existsOnLayer('B.Cu')) && !((B.memberOfFootprint('FL340') && B.Pad_Number == '2') || (B.memberOfFootprint('FL340') && B.Pad_Number == '4') || (B.memberOfFootprint('J30') && B.Pad_Number == '2') || (B.memberOfFootprint('J36') && B.Pad_Number == '2') || (B.memberOfFootprint('U10') && B.Pad_Number == '21') || (B.memberOfFootprint('U11') && B.Pad_Number == '21') || (B.memberOfFootprint('U12') && B.Pad_Number == '11') || (B.memberOfFootprint('U30') && B.Pad_Number == '13') || (B.memberOfFootprint('U31') && B.Pad_Number == '13') || (B.memberOfFootprint('U32') && B.Pad_Number == '13') || (B.memberOfFootprint('U33') && B.Pad_Number == '13'))"))
+(rule "PTH pad annular ring"
+  (constraint annular_width (min 0.15mm))
+  (condition "A.Type == 'Pad'"))
+(rule "Zone edge setback"
+  (constraint edge_clearance (min 0.5mm))
+  (condition "A.Type == 'Zone'"))
+(rule "Edge launch at the board edge"
+  (constraint edge_clearance (min 0mm))
+  (condition "A.Reference == 'J30' || A.Reference == 'J36'"))

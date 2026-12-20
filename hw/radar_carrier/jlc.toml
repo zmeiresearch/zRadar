@@ -1,0 +1,46 @@
+# JLCPCB assembly options for the carrier (hw/tools/jlc_export.py; docs: hw/README.md "JLCPCB export").
+# Assembly route: CARRIER_DESIGN_INPUT.md rev 0.4.36 (owner decision): JLC places the SMT parts, the owner
+# hand-solders the through-hole parts and the parts below, which they buy themselves.
+# 2026-11-20 (owner): U60 FT2232HL, U61 93LC46B, U62 USBLC6-2SC6, U82/U500 74LVC1G17 and U83/U92 (now MCP1703T-3302E/DB,
+# the A version has no stock anywhere) moved to JLC assembly, original-manufacturer parts.
+# 2026-11-21 (owner): the 13 10u/50V 1210 (C12, C22, C32, C801, ...) to JLC too, Murata GRM32ER71H106KA12L (C77102).
+
+[assembly]
+exclude_tht = true          # all through-hole parts: hand-soldered (connectors, sockets, electrolytics, magjack)
+exclude = [
+    "TP*",                  # test points are bare pads
+    # owner-supplied (Mouser, comet.bg)
+    "Y95",                  # CCHD-950X-25-100.000
+    "J20",                  # RJMG201K21120FR magjack
+    "D60", "D502",          # orange 0805 LEDs (no orange 0805 at LCSC)
+    # hand-soldered by the owner
+    "SW501",                # reset button
+    "U93",                  # TPS25921ADR eFuse (SOIC-8; LCSC stock 0 on 2026-11-20, owner buys and solders)
+    # capacitors that would be Extended parts at JLC (all except the 3n3 C0G and, since 2026-11-21, the 10u/50V)
+    "C817", "C818", "C819", "C820",   # 22u/25V 1210
+    "C840", "C850",                   # 47u 1210
+    "C73",                            # 3u3
+    "C816",                           # 120p
+    # Extended-only resistor values stocked by comet.bg in 0603 1 %
+    "R819", "R854",         # 22.1k
+    "R813", "R847",         # 18.2k
+    "R811",                 # 3.3
+    "R872",                 # 47.5k
+]
+
+[[ref]]
+ref = "U62"                 # USBLC6-2SC6 (C7519), SOT-23-6: same +270 as the shared rule, confirmed in the JLC preview 2026-11-22 (owner)
+rotation = 270
+advisory = false
+
+# Per-reference correction, beats the footprint rules here and in hw/tools/jlc_corrections.toml:
+# [[ref]]
+# ref = "U95"
+# rotation = 90
+# dx = 0.0
+# dy = 0.0
+
+# Footprint rules for this board only (same keys as in jlc_corrections.toml):
+# [[fp]]
+# match = "radar:ADI_AD9508BCPZ_LFCSP-24"
+# rotation = 0

@@ -1,0 +1,28 @@
+# private side (zmeiresearch/zRadar-private): never committed here
+private/
+
+# Windows download markers
+*:Zone.Identifier
+
+# Python
+__pycache__/
+*.pyc
+
+# KiCad (per-user / generated)
+*.kicad_prl
+*-backups/
+fp-info-cache
+_autosave-*
+~*.lck
+*.bak
+hw/_out/
+
+# editors / OS
+.vscode/
+*.swp
+.DS_Store
+.history/
+
+# sim/ (simulator)
+sim/examples/out/
+.venv/

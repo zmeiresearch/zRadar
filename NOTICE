@@ -1,0 +1,17 @@
+zRadar
+Copyright (c) 2026 Zmei Research
+
+This repository includes the following third-party material, unmodified:
+
+1. datasheets/ecp5/colorlight/colorlight_i9_v7.x.md
+   Colorlight i9 v7.2 module pin table: a copy of colorlight_i9_v7.2.md from
+   https://github.com/wuxx/Colorlight-FPGA-Projects (commit 639224b0685b),
+   renamed. Licensed under the Apache License, Version 2.0
+   (LICENSES/Apache-2.0.txt). Used by hw/tools/gen_sodimm_map.py.
+
+2. hw/lib/downloads/trellis/iodb45.json
+   Project Trellis database for the Lattice LFE5U-45F: a copy of
+   ECP5/LFE5U-45F/iodb.json from https://github.com/YosysHQ/prjtrellis-db
+   (commit 0110372c4b77), renamed. Dedicated to the public domain under
+   CC0 1.0 Universal (LICENSES/CC0-1.0.txt). Used by
+   hw/tools/gen_sodimm_map.py.

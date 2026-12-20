@@ -1,0 +1,14 @@
+# JLCPCB assembly options for the RF card (hw/tools/jlc_export.py; docs: hw/README.md "JLCPCB export").
+# Assembly route (owner, 2026-11-20): JLC places the SMT parts that carry an LCSC number; the owner hand-solders
+# the through-hole RMI header and the parts below, which they buy themselves (no LCSC stock).
+
+[assembly]
+exclude_tht = true          # J1 RMI header: hand-soldered (owner, 2026-11-20)
+exclude = [
+    "TP*",                  # test points are bare pads
+    "SH*",                  # Laird BMI-S shield frames (and covers): fitted by hand, as on the LO card
+    # owner-supplied, hand-soldered (not orderable at JLC, 2026-11-20)
+    "J30", "J36",           # Cinch 142-0701-801 edge-launch SMA (LCSC stock 1; straddles the board edge)
+    "D2",                   # orange 0805 LED (none at LCSC)
+    "U36",                  # PAT1220-C-0DB (LCSC stock 0)
+]

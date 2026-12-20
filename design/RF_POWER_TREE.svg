@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1736" height="492" viewBox="0 0 1736 492"><rect width="1736" height="492" fill="#ffffff"/>
+<style>
+ text{font-family:Helvetica,Arial,sans-serif}
+ .title{font-size:20px;font-weight:700;fill:#1a202c}
+ .t1{font-size:13px;font-weight:700;fill:#1a202c}
+ .t2{font-size:12px;fill:#2d3748}
+ .rt{font-size:13px;font-weight:700;fill:#744210}
+ .ri{font-size:11px;font-weight:700;fill:#9c4221}
+ .note{font-size:11px;fill:#4a5568}
+ .pl{font-size:11px;font-weight:700;fill:#2a4365}
+ .inp{fill:#edf2f7;stroke:#718096;stroke-width:1.5}
+ .prot{fill:#fed7d7;stroke:#c53030;stroke-width:1.5}
+ .buck{fill:#bee3f8;stroke:#2b6cb0;stroke-width:1.5}
+ .filt{fill:#e9d8fd;stroke:#6b46c1;stroke-width:1.5}
+ .ldo{fill:#c6f6d5;stroke:#2f855a;stroke-width:1.5}
+ .load{fill:#ffffff;stroke:#718096;stroke-width:1.2}
+ .rail{fill:#feebc8;stroke:#c05621;stroke-width:1.5}
+ .ar{fill:none;stroke:#4a5568;stroke-width:1.6}
+ .ln{fill:none;stroke:#c05621;stroke-width:3}
+</style>
+<defs><marker id="h" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#4a5568"/></marker></defs>
+<text x="20" y="30" class="title">RF card power tree (design input 4.8, power sheet not drawn yet)</text>
+<rect x="20" y="228" width="210" height="63" rx="6" class="inp"/>
+<text x="125.0" y="249.5" class="t1" text-anchor="middle">RMI J1</text>
+<text x="125.0" y="264.5" class="t2" text-anchor="middle">6V5 pins 1-3, 12V pin 4</text>
+<text x="125.0" y="279.5" class="ri" text-anchor="middle">6V5 71 / 131 mA, 12V 10 / 11 mA</text>
+<path d="M230,260 L270,260" class="ln"/>
+<path d="M270,180 L270,340" class="ln"/>
+<path d="M270,180 L293,180" class="ar" marker-end="url(#h)"/>
+<rect x="296" y="156" width="210" height="48" rx="6" class="filt"/>
+<text x="401.0" y="177.0" class="t1" text-anchor="middle">FB1 + 10 uF + 100 nF</text>
+<text x="401.0" y="192.0" class="t2" text-anchor="middle">(rmi sheet)</text>
+<path d="M506,180 L520,180" class="ln"/>
+<rect x="520" y="166" width="104" height="28" rx="14" class="rail"/>
+<text x="572.0" y="185" class="rt" text-anchor="middle">+6V5</text>
+<text x="572.0" y="208" class="ri" text-anchor="middle">71 / 131 mA</text>
+<path d="M624,180 L650,180" class="ln"/>
+<path d="M650,180 L673,180" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="148" width="210" height="63" rx="6" class="ldo"/>
+<text x="781.0" y="169.5" class="t1" text-anchor="middle">TPS7A47</text>
+<text x="781.0" y="184.5" class="t2" text-anchor="middle">LDO 5.0 V</text>
+<text x="781.0" y="199.5" class="pl" text-anchor="middle">loss 111 / 204 mW, dTj 4 / 7 K</text>
+<path d="M886,180 L900,180" class="ln"/>
+<rect x="900" y="166" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="185" class="rt" text-anchor="middle">5V_LNA</text>
+<text x="952.0" y="208" class="ri" text-anchor="middle">70 / 130 mA</text>
+<path d="M1004,180 L1030,180" class="ln"/>
+<path d="M1030,100 L1030,260" class="ln"/>
+<path d="M1030,100 L1053,100" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="68" width="270" height="63" rx="6" class="load"/>
+<text x="1191.0" y="89.5" class="t1" text-anchor="middle">PMA3 #1 (always)</text>
+<text x="1191.0" y="104.5" class="t2" text-anchor="middle">60 mA at 5 V (datasheet p. 2)</text>
+<text x="1191.0" y="119.5" class="ri" text-anchor="middle">60 / 60 mA</text>
+<path d="M1030,180 L1053,180" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="148" width="210" height="63" rx="6" class="ldo"/>
+<text x="1161.0" y="169.5" class="t1" text-anchor="middle">TPS22918 load switch</text>
+<text x="1161.0" y="184.5" class="t2" text-anchor="middle">sensitive mode only</text>
+<text x="1161.0" y="199.5" class="pl" text-anchor="middle">loss 0 / 0 mW</text>
+<path d="M1266,180 L1280,180" class="ln"/>
+<rect x="1280" y="166" width="104" height="28" rx="14" class="rail"/>
+<text x="1332.0" y="185" class="rt" text-anchor="middle">5V_LNA2</text>
+<text x="1332.0" y="208" class="ri" text-anchor="middle">0 / 60 mA</text>
+<path d="M1384,180 L1410,180" class="ln"/>
+<path d="M1410,180 L1433,180" class="ar" marker-end="url(#h)"/>
+<rect x="1436" y="148" width="270" height="63" rx="6" class="load"/>
+<text x="1571.0" y="169.5" class="t1" text-anchor="middle">PMA3 #2: off (typ, robust mode),</text>
+<text x="1571.0" y="184.5" class="t2" text-anchor="middle">60 mA (max, sensitive mode)</text>
+<text x="1571.0" y="199.5" class="ri" text-anchor="middle">0 / 60 mA</text>
+<path d="M1030,260 L1053,260" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="228" width="210" height="63" rx="6" class="ldo"/>
+<text x="1161.0" y="249.5" class="t1" text-anchor="middle">TPS7A2033</text>
+<text x="1161.0" y="264.5" class="t2" text-anchor="middle">LDO 3.3 V (fixed)</text>
+<text x="1161.0" y="279.5" class="pl" text-anchor="middle">loss 18 / 18 mW, dTj 1 / 1 K</text>
+<path d="M1266,260 L1280,260" class="ln"/>
+<rect x="1280" y="246" width="104" height="28" rx="14" class="rail"/>
+<text x="1332.0" y="265" class="rt" text-anchor="middle">+3V3</text>
+<text x="1332.0" y="288" class="ri" text-anchor="middle">10 / 10 mA</text>
+<path d="M1384,260 L1410,260" class="ln"/>
+<path d="M1410,260 L1433,260" class="ar" marker-end="url(#h)"/>
+<rect x="1436" y="228" width="270" height="63" rx="6" class="load"/>
+<text x="1571.0" y="249.5" class="t1" text-anchor="middle">JSW2 switches (uA), EEPROM,</text>
+<text x="1571.0" y="264.5" class="t2" text-anchor="middle">logic, LEDs, 4.7k pull-ups</text>
+<text x="1571.0" y="279.5" class="ri" text-anchor="middle">10 / 10 mA</text>
+<path d="M270,340 L293,340" class="ar" marker-end="url(#h)"/>
+<rect x="296" y="316" width="210" height="48" rx="6" class="filt"/>
+<text x="401.0" y="337.0" class="t1" text-anchor="middle">FB2 + 10 uF + 100 nF</text>
+<text x="401.0" y="352.0" class="t2" text-anchor="middle">(rmi sheet)</text>
+<path d="M506,340 L520,340" class="ln"/>
+<rect x="520" y="326" width="104" height="28" rx="14" class="rail"/>
+<text x="572.0" y="345" class="rt" text-anchor="middle">+12V</text>
+<text x="572.0" y="368" class="ri" text-anchor="middle">10 / 11 mA</text>
+<path d="M624,340 L650,340" class="ln"/>
+<path d="M650,340 L673,340" class="ar" marker-end="url(#h)"/>
+<rect x="676" y="308" width="210" height="63" rx="6" class="ldo"/>
+<text x="781.0" y="329.5" class="t1" text-anchor="middle">TPS7A47</text>
+<text x="781.0" y="344.5" class="t2" text-anchor="middle">LDO 10 V</text>
+<text x="781.0" y="359.5" class="pl" text-anchor="middle">loss 26 / 28 mW, dTj 1 / 1 K</text>
+<path d="M886,340 L900,340" class="ln"/>
+<rect x="900" y="326" width="104" height="28" rx="14" class="rail"/>
+<text x="952.0" y="345" class="rt" text-anchor="middle">+10V</text>
+<text x="952.0" y="368" class="ri" text-anchor="middle">9 / 10 mA</text>
+<path d="M1004,340 L1030,340" class="ln"/>
+<path d="M1030,340 L1053,340" class="ar" marker-end="url(#h)"/>
+<rect x="1056" y="316" width="270" height="48" rx="6" class="load"/>
+<text x="1191.0" y="337.0" class="t1" text-anchor="middle">OPA1611, Vref_mid</text>
+<text x="1191.0" y="352.0" class="ri" text-anchor="middle">9 / 10 mA</text>
+<rect x="20" y="400" width="18" height="14" class="inp"/><text x="44" y="412" class="note">input</text>
+<rect x="190" y="400" width="18" height="14" class="prot"/><text x="214" y="412" class="note">protection</text>
+<rect x="360" y="400" width="18" height="14" class="buck"/><text x="384" y="412" class="note">buck converter</text>
+<rect x="530" y="400" width="18" height="14" class="filt"/><text x="554" y="412" class="note">filter / link</text>
+<rect x="700" y="400" width="18" height="14" class="ldo"/><text x="724" y="412" class="note">LDO / load switch</text>
+<rect x="870" y="400" width="18" height="14" class="load"/><text x="894" y="412" class="note">load</text>
+<rect x="1040" y="400" width="26" height="14" rx="7" class="rail"/><text x="1072" y="412" class="note">rail (net), current typ / max; "loss" = regulator dissipation typ / max, dTj from theta-JA</text>
+<text x="20" y="444" class="note">typ = robust mode (PMA3 #2 off), max = sensitive mode. OPEN: design input 4.8 assumes PG outputs for RMI PGOOD, but neither the TPS7A47 nor the fixed</text>
+<text x="20" y="460" class="note">TPS7A2033 has a PG pin.</text>
+</svg>

@@ -1,0 +1,238 @@
+(footprint "Cinch_142-0701-801_EdgeLaunch"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Cinch/Johnson 142-0701-801 SMA end-launch jack, 0.062 in (1.57 mm) board, 0-18 GHz. Ground pads from the datasheet layout table (p. 4): 2.41 x 5.08 mm, inner edges 6.35 mm apart, on F.Cu and B.Cu. Board edge at y = -2.54 (top edge of the pads); the connector body overhangs the edge by about 10 mm. Centre pad 0.90 mm wide (pin dia 0.76): the vendor width B = 0.090 in belongs to a 2-layer microstrip launch; on the 4-layer stack the launch (L2/L3 cut-back under the pad, taper) is designed at layout and checked with openEMS / a coupon. Add the ground stitching vias at the pad ends per the drawing.")
+	(tags "SMA end launch edge Cinch Johnson 142-0701-801")
+	(property "Reference" "REF**"
+		(at 0 -4.0)
+		(layer "F.SilkS")
+		(uuid "d4607db0-8006-5771-8100-e08f0ba6871d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Cinch_142-0701-801_EdgeLaunch"
+		(at 0 4.0)
+		(layer "F.Fab")
+		(uuid "c57265f6-df8d-5a8b-9a3f-808f001d7770")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "972ccff4-0b1f-5579-93a6-996a17f315ef")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -5.590 -2.540)
+		(end 5.590 -2.540)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "4403d52a-df69-5e53-aae2-64038a3d9fa0")
+	)
+	(fp_line
+		(start 5.590 -2.540)
+		(end 5.590 2.540)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "63cb0663-da53-518d-a037-0685887b2db7")
+	)
+	(fp_line
+		(start 5.590 2.540)
+		(end -5.590 2.540)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "b396eb3e-dba8-588e-a110-5a905dfd31f0")
+	)
+	(fp_line
+		(start -5.590 2.540)
+		(end -5.590 -2.540)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "034cc5f7-df46-53b7-8406-8f47c60bc8a1")
+	)
+	(fp_line
+		(start -6.100 -3.000)
+		(end 6.100 -3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "6a197aa9-762a-52e8-bb9a-48d01a527298")
+	)
+	(fp_line
+		(start 6.100 -3.000)
+		(end 6.100 3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "ec7f596f-7c63-5f5a-9793-cea0e94eac6d")
+	)
+	(fp_line
+		(start 6.100 3.000)
+		(end -6.100 3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "7930b1f5-d6a6-54c1-9a76-b96ca9af95ac")
+	)
+	(fp_line
+		(start -6.100 3.000)
+		(end -6.100 -3.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "5f76c9aa-68ba-5341-b4d3-ce75af5b3e4e")
+	)
+	(fp_line
+		(start -5.590 2.540)
+		(end -4.320 2.540)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "a1eac554-aefd-53d3-ac3b-70140e3c8e19")
+	)
+	(fp_line
+		(start -5.590 2.540)
+		(end -5.590 1.270)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "637fe6ef-eb7a-5e91-aab9-349c8dd93134")
+	)
+	(fp_line
+		(start 5.590 -2.540)
+		(end 4.320 -2.540)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "2edeadaf-da5f-5f33-b70f-8b8d6b48472c")
+	)
+	(fp_line
+		(start 5.590 -2.540)
+		(end 5.590 -1.270)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "d0809d5d-79dd-5849-81cc-3b87bbb2e220")
+	)
+	(fp_line
+		(start 5.590 2.540)
+		(end 4.320 2.540)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "0b3ecad8-77b3-5c50-a2da-35dd540edbcf")
+	)
+	(fp_line
+		(start 5.590 2.540)
+		(end 5.590 1.270)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "2c4426a8-59bf-549e-80bc-4ff8ec2df7af")
+	)
+	(fp_line
+		(start -5.590 -2.540)
+		(end -4.320 -2.540)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "7f56f8c7-ba04-5579-bf7a-2ef83e4a3793")
+	)
+	(fp_line
+		(start -5.590 -2.540)
+		(end -5.590 -1.270)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "99e5c1a0-ec01-5c2e-998f-d264465f74b5")
+	)
+	(pad "1" smd roundrect
+		(at 0.000 0.000)
+		(size 0.900 5.080)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "e811fe87-1895-5ea5-a1b4-7ba54a649332")
+	)
+	(pad "2" smd roundrect
+		(at -4.382 0.000)
+		(size 2.410 5.080)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "08f0e55f-c0bf-5261-abb5-ee6bc632e940")
+	)
+	(pad "2" smd roundrect
+		(at 4.382 0.000)
+		(size 2.410 5.080)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "db099394-e297-5d39-979f-85a7b588036b")
+	)
+	(pad "2" smd roundrect
+		(at -4.382 0.000)
+		(size 2.410 5.080)
+		(layers "B.Cu" "B.Mask" "B.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "af4d6fa1-f11c-5bd2-9e6a-0dcba1c78c13")
+	)
+	(pad "2" smd roundrect
+		(at 4.382 0.000)
+		(size 2.410 5.080)
+		(layers "B.Cu" "B.Mask" "B.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "4a2ab60e-7d73-5687-b8c5-3c061291343d")
+	)
+)

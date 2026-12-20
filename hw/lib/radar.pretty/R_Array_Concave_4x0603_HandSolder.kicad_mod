@@ -1,0 +1,221 @@
+(footprint "R_Array_Concave_4x0603_HandSolder"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Resistor array 4 x 0603 concave, 3.2 x 1.6 mm, pitch 0.8 (UNI-OHM 4D03 / RA1206), hand-soldering pads 1.2 x 0.4 mm: stock KiCad R_Array_Concave_4x0603 (0.9 x 0.4 at +-0.85) with the outer pad edge 0.3 mm further out")
+	(tags "resistor array 4D03 RA1206 hand soldering")
+	(property "Reference" "REF**"
+		(at 0 -2.875)
+		(layer "F.SilkS")
+		(uuid "522e01f1-b7c4-5c99-b4eb-a76182cd8afa")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "R_Array_Concave_4x0603_HandSolder"
+		(at 0 2.875)
+		(layer "F.Fab")
+		(uuid "d2c52ac7-5f0b-5eb7-aba0-0009fe08abf7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7cffc896-d00c-56cf-b413-411651b33b6f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -0.800 -1.600)
+		(end 0.800 -1.600)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "6910d261-08cf-5bdb-875e-393a192273a5")
+	)
+	(fp_line
+		(start 0.800 -1.600)
+		(end 0.800 1.600)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "08b892c2-39e0-5a28-afc7-37f388169f24")
+	)
+	(fp_line
+		(start 0.800 1.600)
+		(end -0.800 1.600)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "de055ea3-8a65-5b7f-80c0-ec2253a94fbd")
+	)
+	(fp_line
+		(start -0.800 1.600)
+		(end -0.800 -1.600)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "e4df4535-b47a-596a-9e1c-df16875e9458")
+	)
+	(fp_line
+		(start -1.850 -1.875)
+		(end 1.850 -1.875)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "7228c8bc-11a0-5ee4-a7e9-7cb45f911d73")
+	)
+	(fp_line
+		(start 1.850 -1.875)
+		(end 1.850 1.875)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "9f1de91c-4c2e-5346-b0ba-67d0e89e8563")
+	)
+	(fp_line
+		(start 1.850 1.875)
+		(end -1.850 1.875)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "e72e10ea-ef97-5bad-bdf8-1e458f8bc555")
+	)
+	(fp_line
+		(start -1.850 1.875)
+		(end -1.850 -1.875)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "3dd8b769-0120-5888-b338-a5c57a305bf5")
+	)
+	(fp_line
+		(start -0.400 -1.720)
+		(end 0.400 -1.720)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b7367c4c-4161-5172-a1d1-fba9d811c810")
+	)
+	(fp_line
+		(start -0.400 1.720)
+		(end 0.400 1.720)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9e051e82-ecc1-5696-bfd5-4ddb80bb547e")
+	)
+	(fp_circle
+		(center -1.000 -1.750)
+		(end -0.850 -1.750)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "96ffe8b6-88aa-57db-b2ba-129bfe09f6cc")
+	)
+	(pad "1" smd roundrect
+		(at -1.000 -1.200)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "98389861-9292-515b-8160-984930bccfad")
+	)
+	(pad "2" smd roundrect
+		(at -1.000 -0.400)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "3d4822bb-60c0-5428-b3e0-86d21f6634f1")
+	)
+	(pad "3" smd roundrect
+		(at -1.000 0.400)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "35d73301-1cb9-516e-a179-a39319bee7ad")
+	)
+	(pad "4" smd roundrect
+		(at -1.000 1.200)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "c472bdd1-0e14-54ce-9784-e2ae9bba2734")
+	)
+	(pad "5" smd roundrect
+		(at 1.000 1.200)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "feb74588-4490-5db6-8a0d-3f91c4a8e4cf")
+	)
+	(pad "6" smd roundrect
+		(at 1.000 0.400)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f2186fc7-348b-5215-8f9d-fe817aff4cc3")
+	)
+	(pad "7" smd roundrect
+		(at 1.000 -0.400)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "155cb7d6-66c1-5ace-b8dd-9d3fafaca4db")
+	)
+	(pad "8" smd roundrect
+		(at 1.000 -1.200)
+		(size 1.200 0.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "007ec3fa-e8f4-5987-bc09-fa15fd2ec71e")
+	)
+	(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_Array_Concave_4x0603.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

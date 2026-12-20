@@ -1,0 +1,75 @@
+# Placement corrections for the JLC CPL, shared by every project (hw/tools/jlc_export.py; docs: hw/README.md "JLCPCB export").
+# KiCad's 0° and anchor point do not always match JLC's reel orientation and part centre. When JLC's placement preview
+# shows a part turned or shifted, add a rule here (all projects) or in hw/<project>/jlc.toml (that project only; its
+# rules are checked first, and [[ref]] rules there beat any footprint rule). First matching rule wins.
+#
+#   [[fp]]
+#   match = "Package_TO_SOT_SMD:SOT-23-5"   # library:footprint, shell-style wildcards (* ?) allowed
+#   rotation = 180                           # degrees added to KiCad's rotation (counter-clockwise, seen from the top)
+#   dx = 0.0                                 # mm, in footprint coordinates (KiCad: x right, y down at 0°),
+#   dy = 0.0                                 #   turned with the part; moves the placement point to the part centre
+#   note = "seen in the JLC preview, order 2026-11-xx"   # optional: where the correction came from
+#
+# Add only corrections confirmed in a JLC preview or by their engineers. A rule with rotation = 0 records a part that
+# was checked and needs no correction. jlc_export.py reports where third_party/fabrication_toolkit_transformations.csv
+# suggests another rotation (advisory, never applied); `advisory = false` on a rule silences that once every part it
+# covers has been checked in a preview.
+
+[[fp]]
+match = "Package_TO_SOT_SMD:SOT-23-5"
+rotation = 180
+note = "JLC preview 2026-11-20, carrier U1 (C2863457) and U88 (C7829): pin 1 in the opposite corner"
+
+[[fp]]
+match = "radar:TI_PWP0016D_HTSSOP-16-1EP"
+rotation = 270
+note = "JLC preview 2026-11-20, carrier U81 LM53603 (C2071524): pins on the wrong sides, pin 1 needs a quarter turn clockwise"
+
+[[fp]]
+match = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+rotation = 270
+note = "JLC preview 2026-11-21, carrier U61 93LC46BT-I/SN (C16253): pins on the wrong sides, pin 1 needs a quarter turn clockwise"
+
+[[fp]]
+match = "Package_TO_SOT_SMD:SOT-23-6"
+rotation = 180
+note = "JLC preview 2026-11-22, LO U16/U17 74LVC1G11 (C22046): pins on the wrong sides with +270, right with +180 (the Fabrication Toolkit database agrees). Carrier U62 USBLC6-2SC6 (C7519) needs +270: rule in hw/radar_carrier/jlc.toml. RF U13/U14 TPS22918 (C131941) still to check"
+
+[[fp]]
+match = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+rotation = 180
+note = "JLC preview 2026-11-21, carrier U83/U92 MCP1703T-3302E/DB (C148040): tab on the wrong side"
+
+[[fp]]
+match = "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP7.35x7.35mm"
+rotation = 0
+advisory = false
+note = "JLC preview 2026-11-21, carrier U96 AFE5801 (owner: correct as placed); the Fabrication Toolkit database's QFN +90 does not apply to it"
+
+[[fp]]
+match = "Package_QFP:LQFP-64_10x10mm_P0.5mm"
+rotation = 0
+advisory = false
+note = "JLC preview 2026-11-22, carrier U60 FT2232HL (C27882): correct as placed (owner); the Fabrication Toolkit database's LQFP +270 does not apply to it"
+
+[[fp]]
+match = "Package_DFN_QFN:WQFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm"
+rotation = 270
+note = "JLC preview 2026-11-22, LO U20 LMX2491RTWR (C2651213): pin 1 on the top row instead of the bottom of the right column, a quarter turn clockwise"
+
+[[fp]]
+match = "radar:MCL_DQ1225_QFN-12-1EP_3x3mm"
+rotation = 270
+note = "JLC preview 2026-11-22, LO U30 PMA3-83LN+ (C879858): pin 1 on the bottom row instead of the top of the left column, a quarter turn clockwise (also LO U31, RF U30/U32: same part)"
+
+[[fp]]
+match = "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical"
+rotation = 270
+dx = -0.762
+dy = 0.0
+note = "JLC preview 2026-11-22, LO J21 U.FL-R-SMT-1 (C88374): rotate 90 clockwise and 12 arrow presses up toward the signal pad (owner; 8 presses = 0.5 mm, the width of an 0402, so 0.0625-0.0635 mm per press). Also LO J20, carrier J96-J99 (same part)"
+
+[[fp]]
+match = "radar:MCL_MT1818_QFN-12-1EP_2x2mm"
+rotation = 270
+note = "JLC preview 2026-11-22, RF U33 JSW2-63DR+ (C7420381): pin 1 on the bottom row instead of the top of the left column, a quarter turn clockwise (also RF U31: same part)"

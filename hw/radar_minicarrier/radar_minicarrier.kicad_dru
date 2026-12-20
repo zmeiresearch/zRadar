@@ -1,0 +1,35 @@
+(version 1)
+# radar_minicarrier custom rules (gen_pcb_mini.py): the LO card's generic rules (radar_lo.kicad_dru), JLCPCB 2-layer.
+# Every rule was tested by a deliberate violation on the LO card (2026-11-05).
+
+# REF pair to the card (100 ohm termination on the card): connector-pair limits as on the carrier / LO card
+(rule "REF pair skew"
+  (constraint skew (max 3mm) (within_diff_pairs))
+  (condition "A.NetClass == 'Diff_100' && A.inDiffPair('*')"))
+(rule "REF pair coupled"
+  (constraint diff_pair_uncoupled (max 6mm))
+  (condition "A.NetClass == 'Diff_100'"))
+
+# JLCPCB does not fill vias: no via in or near an SMD pad (LO card value 0.15 mm, owner), except large IC ground pads
+(rule "No via in or near SMD pads"
+  (constraint physical_hole_clearance (min 0.15mm))
+  (condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && (B.existsOnLayer('F.Cu') || B.existsOnLayer('B.Cu')) && !((B.memberOfFootprint('U4') && B.Pad_Number == '3') || (B.memberOfFootprint('U5') && B.Pad_Number == '6') || (B.memberOfFootprint('U6') && B.Pad_Number == '6'))"))
+
+(rule "PTH pad annular ring"
+  (constraint annular_width (min 0.15mm))
+  (condition "A.Type == 'Pad'"))
+
+# Same RMI geometry as on the carrier: the M3 standoff pads reach into the socket courtyard (carrier rule, owner-accepted)
+(rule "Standoff vs socket courtyard"
+  (constraint courtyard_clearance (min -0.6mm))
+  (condition "(A.Reference == 'H1' || A.Reference == 'H2' || A.Reference == 'H3' || A.Reference == 'H4') && B.Reference == 'J20'"))
+
+# DevKit J3 alternatives (owner 2026-12-17): J31 (900 mil, Espressif) and J32 (1000 mil, clones) sit 2.54 mm apart, only one fitted;
+# the 1x22 socket courtyards (x = +/-1.77 mm) overlap by 1.0 mm
+(rule "DevKit J31/J32 alternative sockets"
+  (constraint courtyard_clearance (min -1.1mm))
+  (condition "(A.Reference == 'J31' && B.Reference == 'J32') || (A.Reference == 'J32' && B.Reference == 'J31')"))
+
+(rule "Zone edge setback"
+  (constraint edge_clearance (min 0.5mm))
+  (condition "A.Type == 'Zone'"))

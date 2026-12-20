@@ -1,0 +1,149 @@
+# Carrier gateware (LiteX/Migen)
+
+Plan, phases and decisions: `design/GATEWARE_HOST_PLAN.md`. Host side: `host/radarhost` (same repository, imports the build's `csr.csv`).
+
+## Set-up (once per machine)
+- FPGA tools: OSS CAD Suite in `~/opt/oss-cad-suite` (or set `$OSS_CAD_SUITE`), deliberately not on PATH; `build.py` adds it for its
+  own process. Yosys, prjtrellis, openFPGALoader and Verilator are also installed from Homebrew on mbp14.
+- Python: `.venv/bin/pip install -r gw/requirements.txt` (pinned LiteX 2026.08 tags, migen commit, pyserial).
+
+## Build, load, talk to it
+```
+.venv/bin/python -I gw/build.py                         # Verilog + csr.csv only (no FPGA tools)
+.venv/bin/python -I gw/build.py --build                 # bitstream: gw/build/carrier/gateware/radar_gw.bit
+.venv/bin/python -I gw/build.py --build --load          # + load into SRAM through the carrier's FT2232H (JTAG, channel A)
+.venv/bin/python -I gw/build.py --variant extboard --ext-uart serial --build   # i9 on Colorlight's own board (step -1)
+~/opt/oss-cad-suite/bin/openFPGALoader -c cmsisdap gw/build/extboard/gateware/radar_gw.bit   # load it through the i5 board's DAPLink
+PYTHONPATH=host .venv/bin/python -m radarhost --port /dev/cu.usbmodemXXXX --csr gw/build/extboard/csr.csv info   # extboard: pass its csr.csv
+```
+
+**Boot from flash** (tested on the i5 board 2026-12-18; module flash W25Q64, 8 MB, shipped with all blocks write-protected, BP = 7):
+```
+openFPGALoader -c cmsisdap --dump-flash --file-size 8388608 backup.bin   # once: back up (5 min; keep it outside the repo)
+openFPGALoader -c cmsisdap --unprotect-flash                              # ON ITS OWN: combined with -f it is skipped (see below)
+openFPGALoader -c cmsisdap -f --verify gw/build/extboard/gateware/radar_gw.bit   # offset 0; always --verify
+```
+openFPGALoader v1.2.0 reads BP = 7 on this chip as "0x400000–0x7FFFFF protected", so with `-f` it skips the unprotect for a write at
+offset 0, the erase/write are silently ignored and only `--verify` catches it. The factory flash leaves 0x000000–0x09FFFF empty
+(Colorlight data from 0x0A0000, their bitstream at 0x400000), so our image at 0 does not overwrite theirs; erasing 0–0x4FFFF brings
+the factory boot back. The carrier uses the same commands with `-c ft2232`.
+PYTHONPATH=host .venv/bin/python -m radarhost --port /dev/tty.usbserial-XXXX1 info    # FT2232H channel B, 115200 baud
+PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 info                   # same over Etherbone (UDP 1234)
+PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 stream-test --dst <PC IP> --rate 40   # G2 link test
+.venv/bin/python -m pytest -q gw/tests host/tests       # gateware simulation + host tests, no hardware
+```
+
+## Pins
+- `radar_gw/carrier_pins.py` is **generated from the carrier netlist** by `python3 -I gw/gen_pins.py` (after `hw-check`);
+  `gw/tests/test_pins.py` fails when the schematic changed and the file was not regenerated. Never edit it by hand.
+- Module-internal resources (25 MHz oscillator P3, module LED L2, SPI flash, SDRAM, RGMII PHYs) come from the pinned litex-boards
+  `colorlight_i5` platform (i9 rev 7.2); its extension-board pins collide with carrier nets and are not used on the carrier.
+- Rules every bitstream follows (`radar_gw/soc.py`, `radar_gw/platform.py`):
+  - **SYNC_TPS is always driven** (high until G1's 2.000 MHz): low for ≥ 10 µs shuts down the bucks that power the i9 itself.
+  - **AD9508_SYNC_N is released with PULLMODE=NONE**: only the AD9508's internal 24 kΩ pull-up holds it high (datasheet pin 20),
+    the ECP5's default 30–150 µA pull-down would hold the clock outputs static.
+  - Inputs with external pulls (PG_ALL, button, UART RX) and all slot pins use PULLMODE=NONE; outputs SLEWRATE=SLOW, DRIVE=4.
+  - Pins a phase does not use stay unconfigured (the configuration-time state the mezzanine pulls are designed for).
+
+## Clocks and timing
+- `sys` 40 MHz from the module oscillator (always running): CSRs, UART, LiteEth (32-bit datapath, 160 MB/s capacity, GbE needs
+  ≥ 31.25 MHz; 50 MHz failed timing inside LiteEth's ready chain). `ref` 100 MHz from SYSCLK25 (AD9508): buck sync, receiver
+  words, decimator, capture. `dclk` 150 MHz (AFE DCLK): receiver front only. The Ethernet domain (125 MHz) margin depends
+  on placement: −6 … +16 % across builds and seeds (2026-12-06), so `build.py` reruns place-and-route with further seeds
+  when timing fails and refuses (exit 1) if none passes. Never load a bitstream whose build printed FAIL.
+- Timing study 2026-12-06 (`gw/timing_sweep.py`, 5 seeds each): nextpnr defaults best; `--eth-tx-pll` and `--eth-tx-pipe`
+  (option 4: register stages + block-RAM FIFO in LiteEth's transmit path, `eth_timing.py`) gave no consistent gain. With
+  G3/G4 (53 % LUT): stock +6.5 … +11.8 % (0/5 fail), option 4 −11.1 … +7.9 % (3/5 fail). Both flags stay opt-in. Structural
+  fix if the margin ever becomes a problem: transmit FIFO read side at 62.5 MHz (32-bit) with a gearbox into 125 MHz.
+- Gateware constructs that missed timing and their replacements (all in the code comments): 16-way priority capture ->
+  registered select; Array ROMs -> block RAM; block RAM straight into a multiplier -> fabric register + the multiplier's
+  own input/output registers (MULT18X18D instantiated; unused inputs left open, tied to 0 they broke routing); one shared
+  capture enable across the die -> a local counter per lane; async FIFO for 1-in-32-cycle data -> held register + toggle.
+
+## Registers (G0, `hk_` block, API 1)
+`hk_magic` 0x52414452 ("RADR"), `hk_api`, `hk_git_hash` / `hk_dirty` (source of the build), `hk_variant` (0 carrier, 1 extboard),
+`hk_scratch` (link test), `hk_leds` (bit 0/1 LED_USR0/1, bit 2 module-LED override, bit 3 its value; else 1 Hz heartbeat),
+`hk_status` (bit 0 button pressed, bit 1 PG_ALL), `hk_btn_presses`, `hk_uptime` (s). Bump `API_VERSION` in
+`radar_gw/housekeeping.py` and `host/radarhost/board.py` together on an incompatible change.
+
+## Registers (G1, `clk_` block)
+`clk_ctrl` (bit 0 TPS62913 sync, bit 1 LM53603 sync; off after configuration), `clk_duty_tps` / `clk_duty_6v5` (%, 2 % steps,
+clamped 30–70 / 20–80), `clk_phase_6v5` (%, LM53603 edge after the TPS edge, default 50), `clk_status` (ref locked, ref active,
+TPS running, 6V5 running, AD9508 reset in progress), `clk_ref_freq` (ref clock in Hz, 0.1 s gate on the module oscillator),
+`clk_ad9508_reset` (write N = RESET low for N µs). SYNC_TPS falls back to high (and SYNC_6V5 to low) within ~1 µs when SYSCLK25 stops.
+
+## Registers (G2, `udp_` block) and packet format v1
+`udp_ctrl` (bit 0 enable), `udp_dst_ip` (default 192.168.1.100), `udp_dst_port` / `udp_src_port` (5000), `udp_payload_words`
+(1–362, default 320 = 1280 B; owner 2026-12-18: below the 362-word MTU limit, a multiple of 4), `udp_gap` (idle sys cycles between packets), `udp_packets` (sent). Board IP 192.168.1.50 (`--eth-ip`),
+Etherbone on UDP 1234. **LiteX PHY index 1 (`--eth-phy`, the default) drives
+SODIMM 15–35 = the carrier's J20** (measured on the i5 board, 2026-12-18). The RGMII PHY is built with `tx_delay=0` (as the
+litex-boards target): the B50612D delays the TX clock itself, and LiteEth's default 2 ns on top stops all transmission.
+
+Every packet: little-endian 32-bit words (LiteEth sends `data[7:0]` first), 6 header words, then the payload:
+
+| Word | Content |
+|---|---|
+| 0 | magic 0x31524452 (bytes `R D R 1`) |
+| 1 | version (7:0) = 1, source (15:8), header words (23:16) = 6, flags (31:24) |
+| 2 | sequence number of this source (+1 per packet; a gap = lost packets) |
+| 3 | frame number |
+| 4 | chirp (15:0), vector offset of the payload within the chirp (31:16) = word offset / 4 |
+| 5 | timestamp (sys cycles at packet start, wraps) |
+
+Sources: 0 = test counter (payload continues a u32 counter across packets, so the host checks every word), 1 = raw ADC capture
+and 2 = decimated (chirp records since G5, assembled into frames by `host/radarhost/frames.py`, G6). UDP payload ≤ 1472 bytes (no fragmentation at MTU 1500). The host parser is
+`host/radarhost/stream.py`; `gw/tests/test_streamer.py` checks the gateware against it.
+
+## G3: AFE control and LVDS receiver (`afe.py`, `adc_` / `afe_` blocks)
+- `afe_spi_*` (LiteX SPIMaster, 24-bit frames, 5 MHz), `afe_ctrl` (bit 0 PDN), `afe_reset_us` (RESET pulse length).
+  Host driver `host/radarhost/afe5801.py` (shadow registers, readout via 0[1], `setup()` = CARRIER_DESIGN_INPUT §5).
+- Receiver: DELAYF + IDDRX1F per lane on DCLK (150 MHz, `dclk` domain, constrained), a 24-bit window handed to `ref`
+  through a double buffer every sample; offset / Q0-Q1 swap / bit order / lane inversion and the pattern checker in `ref`.
+  `adc_phy_delay` steps the per-lane delays; `adc_deser_cfg` (offset 3:0, swap 4, lsb_first 5, invert mask 17:9, default
+  = D1, D2, D7), `adc_deser_pattern` (1 ramp, 2 constant `pattern_value`), `adc_deser_fclk` (0xFC0 when aligned),
+  `adc_deser_wordN` / `errorsN`, `adc_deser_words_count`. Alignment search: `host/radarhost/adc.py align()`.
+
+## G4: raw capture, decimator, decimated stream (`capture.py`, `decimator.py`, `adc_path.py`)
+- Raw capture: 8 ch x 4096 samples (one chirp at 25 MS/s), memory region `rawcap` at 0x40000000 (pair k at word
+  k * 4096, low half = even channel); `adc_cap_ctrl` (bit 0 arm, bit 1 wait for the external trigger, G5), `adc_cap_status`.
+- Decimator: /8, 128 taps from the simulator, bit-exact with `fixedpoint.fir_decimate_fixed` (`gw/tests/test_decimator.py`);
+  polyphase accumulate form, 4 multipliers per channel at 100 MHz (32 MULT18X18D). `adc_ctrl` bit 0 start (next sample is
+  n = 0; G5 drives it from the chirp timing), `adc_status` overrun / saturated / drop (latched, `adc_clear`).
+- Stream: `udp_ctrl` bit 1 = decimated source (header source 2, 4 words per 8-channel vector, header word 4 = vector
+  index); `udp_level` = words waiting. Host: `adc.decimated_vectors()`.
+
+## G5: chirp timing, slots, chirp-structured stream (`timing.py`, `slots.py`)
+- `tim_` (ref domain, 10 ns steps, change only while stopped): `period` (20000 = 200 us), `trig_len` (1 us), `unmute_start`
+  / `unmute_end` (0 / 160 us: Tx unmuted over the up-ramp), `win_start` (12 us: decimator start, D16), `chirps` (256 per
+  frame), `frames` (0 = continuous), `ctrl` run (a cleared run stops at the end of the frame); status running / frame /
+  chirp. Tx index = chirp parity. Raw capture armed with bit 1 (`adc_cap_ctrl` = 3) starts at the next chirp start.
+- `slotN_` (J1 = RF1, J2 = RF2, J3 = LO): `spi_*` (24-bit, 5 MHz, `spi_cs` 1 = CS0, 2 = CS1), `i2c_w` / `i2c_r` (bit-bang),
+  `gpio_oe` / `gpio_out` / `gpio_src` (3 bits per pin: 0 register, 1 trigger, 2 Tx mute, 3 Tx index, 4 window start) /
+  `gpio_in`, `status` (pgood, present). All GPIOs are inputs until the host loads a profile, and are released whenever
+  SYSCLK25 is missing (`clk_` ref locked and active), so the LO card's pull-up mutes the Tx.
+- Stream: only the 446 decimator outputs of the window per chirp (`adc_n_out`, 0 = continuous); packets never cross a chirp
+  (`udp_chirp_words` = 4 x 446); header frame / chirp / vector offset, flags bit 0 = Tx index; `udp_desync` counts
+  chirp-structure errors.
+- Host: `radarhost/slot.py` (profiles for board types 0x01 / 0x02, SPI, I2C, EEPROM layout v1 per `MEZZ_INTERFACE.md` §3a, TMP117),
+  `radarhost/lmx2491.py` (register image from SNAS711A, start-up option A), `Board.chirp_timing()`.
+
+## G6: operation, the live stream into `radarsim` (host only, no gateware change)
+```
+PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 run --dst <PC IP> [--frames N] [--record f.npz] [--no-process]
+```
+- Prerequisites: AFE set up and aligned (step 6), LO card running (step 8). `run` starts the decimated stream
+  (`Board.decimated_stream`: source 2, `udp_chirp_words` = 4 × n_dec, `adc_n_out` = n_dec, 360-word packets = 5 per chirp)
+  and the chirp timing from the `radarsim` preset (`--config bench`: 2 Rx, 1 Tx), and stops both at the end.
+- `radarhost/frames.py`: a receiver thread (16 MiB socket buffer) feeds `FrameAssembler`. It places every packet by frame,
+  chirp and vector offset into an (8, 256, 446) int16 cube. It hands the frame out when it is complete, or when the next
+  frame starts (then with a mask of the missing chirps), and counts lost, late and out-of-range packets and Tx-flag errors.
+- `to_radarsim` picks the AFE channels in array order (bench default AFE 7, 5 = J1, J2 IF1) and scales by 2^-15, the
+  simulator's fixed-FIR scaling, so `process_frame` sees exactly what the simulator would produce.
+- Per frame: one line with completeness and the strongest detections. At the end: assembler, processing-time and board
+  (`adc_status`) counters. If the processing falls behind, the newest frame is processed and the others are counted as
+  skipped. `--record` keeps the raw codes in memory (1.8 MB per frame) and saves them at the end, for short runs.
+- Cost on mbp14: assembly about 10 ms and bench processing about 8 ms per frame (21 ms for 8 Rx × 2 Tx), against a 51.2 ms
+  frame period.
+- Tests: `gw/tests/test_streamer.py` (gateware packets equal the host's reference `packetize`, rebuilt by the assembler),
+  `host/tests/test_g6_frames.py` (loss / late / Tx-flag handling; a simulated bench frame through packets and assembler
+  gives the same detections as processing it directly).

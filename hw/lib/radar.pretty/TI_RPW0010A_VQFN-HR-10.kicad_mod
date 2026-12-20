@@ -1,0 +1,309 @@
+(footprint "TI_RPW0010A_VQFN-HR-10"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "TI RPW0010A (VQFN-HR, 2 x 2 mm) for TPS25947. Pads from the TI land pattern example (TPS25947 datasheet, RPW0010A Example Board Layout, 4225183/A): side pads 0.6 long at x +-0.9 (pins 1/4/7/10 0.3 tall at y +-0.7, pins 2/3/8/9 0.25 tall at y +-0.225), centre pads 0.3 x 2.4 at x +-0.25; each L-shaped corner pad = the pin rectangle + a 0.25 x 0.35 leg at x +-0.725 reaching y +-1.2 (pads 11-14: 11->1, 12->4, 13->7, 14->10). R0.05 corners not modelled. 3D rotation (-90 0 0) as supplied: check in the 3D viewer.")
+	(tags "TI RPW0010A VQFN-HR TPS25947 eFuse")
+	(property "Reference" "REF**"
+		(at 0 -3.2)
+		(layer "F.SilkS")
+		(uuid "cadf620f-6f50-5851-9075-3729442e09a0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "TI_RPW0010A_VQFN-HR-10"
+		(at 0 3.2)
+		(layer "F.Fab")
+		(uuid "28a73905-a8c0-5bb1-b92d-af4c80c51e23")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "cf318d39-213b-5495-bf2c-357d6725c8f6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.000 -1.000)
+		(end 1.000 -1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "2391c4b9-ec31-51c2-b2be-f5ffaf819760")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 1.000 1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "3b22264f-7e15-522a-96ec-47258a062b83")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end -1.000 1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "e56989d2-2944-5a92-9973-f1189d0bb446")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -1.000 -1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "1943aba3-1819-51c6-a610-bfd0a71465b0")
+	)
+	(fp_line
+		(start -2.200 -2.200)
+		(end 2.200 -2.200)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "5dceb228-cc75-5584-835d-2526e90258c8")
+	)
+	(fp_line
+		(start 2.200 -2.200)
+		(end 2.200 2.200)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "284a210c-18e5-5e73-a564-3bfad3634f2a")
+	)
+	(fp_line
+		(start 2.200 2.200)
+		(end -2.200 2.200)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "b4a96263-6f84-5aff-8da1-87449026113c")
+	)
+	(fp_line
+		(start -2.200 2.200)
+		(end -2.200 -2.200)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "209da300-5b05-51c1-af23-bd4cc8103e4d")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -0.500 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "2cc04174-1a2e-58fa-9c9f-cbe9507da435")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -1.000 0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "714f6a1f-7467-5f95-adfc-267ab19cf001")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 0.500 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "f32bd40b-1051-5e93-b338-62449d32c239")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 1.000 -0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b36ec809-fb97-51b2-82fb-bf84fef68857")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end 0.500 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "8b6f5b6e-ab58-5e72-8987-b69c6e8ac840")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end 1.000 0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "e83c9499-e0b8-5fa7-b1a3-8e48fcce4bed")
+	)
+	(fp_line
+		(start -1.000 -1.000)
+		(end -0.500 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "39473230-2c29-542e-9cb2-cebffe73c67c")
+	)
+	(fp_line
+		(start -1.000 -1.000)
+		(end -1.000 -0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "1f5bfd83-e319-50cb-adbb-f42b2de551fb")
+	)
+	(fp_circle
+		(center -1.600 -0.750)
+		(end -1.450 -0.750)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "31dfc138-38c6-5b0f-9a9f-82f031de06b6")
+	)
+	(pad "1" smd rect
+		(at -0.900 -0.700)
+		(size 0.600 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "c2dbd7f7-4e7d-5704-8f7b-f003fbbcdb6a")
+	)
+	(pad "2" smd rect
+		(at -0.900 -0.225)
+		(size 0.600 0.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "a6d4bd20-af0a-5d8d-832b-2cadc4e6365f")
+	)
+	(pad "3" smd rect
+		(at -0.900 0.225)
+		(size 0.600 0.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "de39aea0-e106-536d-aeeb-44f5fb806db1")
+	)
+	(pad "4" smd rect
+		(at -0.900 0.700)
+		(size 0.600 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "43364a17-caa5-5f74-ad21-cccba4ff968a")
+	)
+	(pad "5" smd rect
+		(at -0.250 0.000)
+		(size 0.300 2.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "78fedc5a-5d76-5f97-82ac-cd88eb6b1b71")
+	)
+	(pad "6" smd rect
+		(at 0.250 0.000)
+		(size 0.300 2.400)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "6c87f93d-4919-578a-a803-1edef8dca08d")
+	)
+	(pad "7" smd rect
+		(at 0.900 0.700)
+		(size 0.600 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "fe51a3f9-5b90-5f3b-b113-38dc38a27a60")
+	)
+	(pad "8" smd rect
+		(at 0.900 0.225)
+		(size 0.600 0.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "7a217205-1d7d-5dc7-b8d9-c975de5a353e")
+	)
+	(pad "9" smd rect
+		(at 0.900 -0.225)
+		(size 0.600 0.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "19b8de46-0498-59f3-a993-f26c0ccf3097")
+	)
+	(pad "10" smd rect
+		(at 0.900 -0.700)
+		(size 0.600 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "f5dc1dbe-3471-5e87-b767-3f5c3a034fc5")
+	)
+	(pad "11" smd rect
+		(at -0.725 -1.025)
+		(size 0.250 0.350)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "16e4af11-a0fa-5ead-87f5-fa0563c4ff6a")
+	)
+	(pad "12" smd rect
+		(at -0.725 1.025)
+		(size 0.250 0.350)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "778e6e73-6a16-5f47-a4f8-260633c230e6")
+	)
+	(pad "13" smd rect
+		(at 0.725 1.025)
+		(size 0.250 0.350)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "fa496070-cd7d-5393-a300-a3cf77bd4b03")
+	)
+	(pad "14" smd rect
+		(at 0.725 -1.025)
+		(size 0.250 0.350)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "803b2704-e924-5a98-a1ba-f826fcccfe78")
+	)
+	(model "${KIPRJMOD}/../../private/hw/lib/3d/TPS259470ARPWR.stp"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz -90 0 0)
+		)
+	)
+)

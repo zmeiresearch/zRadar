@@ -1,0 +1,256 @@
+(footprint "TI_DRV0006B_WSON-6_2x2mm"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "TI DRV0006B WSON-6, 2 x 2 mm, 0.65 mm pitch, TI example board layout (TMP117 datasheet SNOSD82D p. 41): 6 pads 0.45 x 0.30 mm, row centres 1.95 mm apart, no exposed-pad land (the TMP117 thermal pad stays unsoldered for accuracy, section 10.1). Pins 1-3 left column top to bottom, 4-6 right column bottom to top.")
+	(tags "TI WSON DRV0006B TMP117")
+	(property "Reference" "REF**"
+		(at 0 -2.3)
+		(layer "F.SilkS")
+		(uuid "17111167-5752-5fb9-8bc8-356075c1db27")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "TI_DRV0006B_WSON-6_2x2mm"
+		(at 0 2.3)
+		(layer "F.Fab")
+		(uuid "5165ca2e-92a0-594b-860a-00187f493de8")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2b9244d1-f193-5963-bd9b-3a6319739f90")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.000 -1.000)
+		(end 1.000 -1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "7f7c093e-5fbf-55fb-933f-7fcbf8d4b2f6")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 1.000 1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "78cc13ab-ea5a-5090-b6af-3ff165385bef")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end -1.000 1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "0e4c5e80-6d61-5da4-8d35-c4cb308f6566")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -1.000 -1.000)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "98cbef03-d48f-54dc-88a3-f670e72e1e83")
+	)
+	(fp_line
+		(start -1.450 -1.300)
+		(end 1.450 -1.300)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "1a17e2ba-7011-5381-96c4-53e6db9b8d73")
+	)
+	(fp_line
+		(start 1.450 -1.300)
+		(end 1.450 1.300)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "2c63b68c-3518-5ba4-90c8-9f7abcf09171")
+	)
+	(fp_line
+		(start 1.450 1.300)
+		(end -1.450 1.300)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "94d400f0-8a1b-5258-b2d1-0f054e3a1133")
+	)
+	(fp_line
+		(start -1.450 1.300)
+		(end -1.450 -1.300)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "aec081c4-6ef8-5950-9e15-8169ad23b67d")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -0.500 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "611f9690-d5cb-50ed-ab49-3a43d623c5fb")
+	)
+	(fp_line
+		(start -1.000 1.000)
+		(end -1.000 0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "4db45f4c-1338-5e47-8ef0-61cc71d5d6a8")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 0.500 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "f6ff4b47-e04b-59c9-be69-e9bb300564f8")
+	)
+	(fp_line
+		(start 1.000 -1.000)
+		(end 1.000 -0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "4b5534d0-0554-592e-8955-2e9fd0979eeb")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end 0.500 1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "e3b5834e-89b8-55f8-ab53-2ec188e91bf2")
+	)
+	(fp_line
+		(start 1.000 1.000)
+		(end 1.000 0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "cec9d28a-f2fd-57f7-86cd-8c337181e16c")
+	)
+	(fp_line
+		(start -1.000 -1.000)
+		(end -0.500 -1.000)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9d77950f-695b-5fb8-be33-55ba0b19fcaa")
+	)
+	(fp_line
+		(start -1.000 -1.000)
+		(end -1.000 -0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "facd60ea-baa1-5bf0-b91f-5933078b6665")
+	)
+	(fp_circle
+		(center -1.450 -1.100)
+		(end -1.300 -1.100)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "1cb75152-2c7b-5a2c-a0b0-4e957482d782")
+	)
+	(pad "1" smd roundrect
+		(at -0.975 -0.650)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "29b5f517-d78b-57d3-b91a-54f464b071f3")
+	)
+	(pad "2" smd roundrect
+		(at -0.975 0.000)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "1b7d11e5-0e5d-5a98-8b1d-381ffa84716a")
+	)
+	(pad "3" smd roundrect
+		(at -0.975 0.650)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "26545a83-dadd-5f07-a5c6-cb17981fe385")
+	)
+	(pad "4" smd roundrect
+		(at 0.975 0.650)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "02fcc89e-fa9c-58d6-9102-71c82bd8df89")
+	)
+	(pad "5" smd roundrect
+		(at 0.975 0.000)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "5bd4e7bd-dd6a-5ccc-bfeb-81a42e4ce5ea")
+	)
+	(pad "6" smd roundrect
+		(at 0.975 -0.650)
+		(size 0.450 0.300)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "ad6c3ce8-9255-5b17-8da9-3741347e57a0")
+	)
+)

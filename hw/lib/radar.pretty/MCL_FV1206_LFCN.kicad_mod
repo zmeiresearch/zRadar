@@ -1,0 +1,269 @@
+(footprint "MCL_FV1206_LFCN"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Pad pattern cross-checked against the Mouser/SamacSys vendor model (hw/tools/compare_fp.py). LFCN-6000+ (case FV1206, NOT the FV1206-4 pattern): end pads 1.04 x 1.80 at +-1.625 (outer span 4.29 = G, inner gap 2.21 = H, height 1.80 = P), ground pads 0.61 x 1.25 at y +-0.928 (width J = 0.61, gap between them L = 0.61, overall height 3.10 = K). Decoded from the datasheet letters; the vendor pads agree. One 0.30 mm plated hole centred in each ground pad (FV1206 N; 2026-11-07).")
+	(tags "Mini-Circuits FV1206 LFCN filter")
+	(property "Reference" "REF**"
+		(at 0 -2.7)
+		(layer "F.SilkS")
+		(uuid "c67a4108-4c7e-5b10-9cbb-f5c2626f7f73")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "MCL_FV1206_LFCN"
+		(at 0 2.7)
+		(layer "F.Fab")
+		(uuid "5d484387-af80-5753-9c52-0878ec23010d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2e9e2554-71b9-597f-a20a-020e71cb5f28")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.600 -0.800)
+		(end 1.600 -0.800)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "ef7ab263-95b2-587e-8070-42c47402c383")
+	)
+	(fp_line
+		(start 1.600 -0.800)
+		(end 1.600 0.800)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "5c407df9-c615-57ee-8c82-abb2d4e6347c")
+	)
+	(fp_line
+		(start 1.600 0.800)
+		(end -1.600 0.800)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "bd4c93cf-9049-59ea-b223-2817cd5ad3fb")
+	)
+	(fp_line
+		(start -1.600 0.800)
+		(end -1.600 -0.800)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "4d3ecfd8-4291-5532-b39a-0678a74d5ba3")
+	)
+	(fp_line
+		(start -2.400 -1.700)
+		(end 2.400 -1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "4514776f-3af7-59b5-839a-f0221cefae3b")
+	)
+	(fp_line
+		(start 2.400 -1.700)
+		(end 2.400 1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "86b78748-55ce-54a4-acb9-271f69a89340")
+	)
+	(fp_line
+		(start 2.400 1.700)
+		(end -2.400 1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "ea03c0e3-4936-5d8f-aeb0-f69ed69ab2f8")
+	)
+	(fp_line
+		(start -2.400 1.700)
+		(end -2.400 -1.700)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "1b92f711-c14f-56bc-9836-8381c5890b75")
+	)
+	(fp_line
+		(start -1.600 0.800)
+		(end -1.200 0.800)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "4e496d15-0160-5019-a42e-9835287f1b53")
+	)
+	(fp_line
+		(start -1.600 0.800)
+		(end -1.600 0.400)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "3fea0e9f-5d22-5fac-9fc2-90641970106d")
+	)
+	(fp_line
+		(start 1.600 -0.800)
+		(end 1.200 -0.800)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "92d7d587-a386-5202-ac4c-1b813a2a8095")
+	)
+	(fp_line
+		(start 1.600 -0.800)
+		(end 1.600 -0.400)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "d4dedf61-dd6b-5a16-8992-55b95fb31f4a")
+	)
+	(fp_line
+		(start 1.600 0.800)
+		(end 1.200 0.800)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9a7cf61c-6e50-5d92-b3f0-6e2d626df1a1")
+	)
+	(fp_line
+		(start 1.600 0.800)
+		(end 1.600 0.400)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "098fb9d8-c5b0-56c8-8ddc-ca14dfea8e62")
+	)
+	(fp_line
+		(start -1.600 -0.800)
+		(end -1.200 -0.800)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "baa25dc2-f438-592c-a794-45dc00b6333f")
+	)
+	(fp_line
+		(start -1.600 -0.800)
+		(end -1.600 -0.400)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "54d176b5-4714-5d2c-8df6-9245f444a218")
+	)
+	(fp_circle
+		(center -1.300 -0.500)
+		(end -1.150 -0.500)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "ac65276e-17b4-5f06-8582-c03aebd2a49b")
+	)
+	(pad "1" smd roundrect
+		(at -1.625 0.000)
+		(size 1.040 1.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "27c4f1c1-bb90-54c8-bef6-1d10b8ce3028")
+	)
+	(pad "2" smd roundrect
+		(at 0.000 0.928)
+		(size 0.610 1.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "7176c6b6-cadf-5330-b784-5b50030d1c3d")
+	)
+	(pad "3" smd roundrect
+		(at 1.625 0.000)
+		(size 1.040 1.800)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "b47cc677-58ad-5935-bc78-a889556612f5")
+	)
+	(pad "4" smd roundrect
+		(at 0.000 -0.928)
+		(size 0.610 1.250)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "c6124409-f808-5d14-b282-21af1a84d496")
+	)
+	(pad "2" thru_hole circle
+		(at 0.000 0.928)
+		(size 0.500 0.500)
+		(drill 0.300)
+		(layers "*.Cu")
+		(remove_unused_layers no)
+		(uuid "37cb3212-0806-5c63-9726-fbe21597f4a2")
+	)
+	(pad "4" thru_hole circle
+		(at 0.000 -0.928)
+		(size 0.500 0.500)
+		(drill 0.300)
+		(layers "*.Cu")
+		(remove_unused_layers no)
+		(uuid "a55acb40-d737-5725-985a-7e85af8d554c")
+	)
+	(model "${KIPRJMOD}/../../private/hw/lib/3d/LFCN-6000+.stp"
+		(offset
+			(xyz 0 0 0.47)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

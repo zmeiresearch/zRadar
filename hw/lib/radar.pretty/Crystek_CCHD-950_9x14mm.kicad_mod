@@ -1,0 +1,242 @@
+(footprint "Crystek_CCHD-950_9x14mm"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Crystek CCHD-950 9 x 14 mm SMD oscillator, 4 pads: 1 NC, 2 GND, 3 OUT, 4 Vdd. Suggested pad layout from the datasheet: pads 1.27 x 2.28, 5.08 mm apart horizontally, 7.11 mm overall vertically. Transcribed; numbering assumes pin 1 at the bottom left of the top view (index dot).")
+	(tags "Crystek CCHD-950 oscillator 9x14")
+	(property "Reference" "REF**"
+		(at 0 -6.0)
+		(layer "F.SilkS")
+		(uuid "b98555f3-6ba2-5436-93f6-3f7bfa18293d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Crystek_CCHD-950_9x14mm"
+		(at 0 6.0)
+		(layer "F.Fab")
+		(uuid "465a401a-7b30-5ecd-a062-d32ccbf898fb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7ff21fa7-233d-53b6-86c0-6d5f33abf10c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -7.100 -4.570)
+		(end 7.100 -4.570)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "3781b038-b10e-5ba5-9c52-fe0d374aa9a5")
+	)
+	(fp_line
+		(start 7.100 -4.570)
+		(end 7.100 4.570)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "0cbf6140-f7c8-506b-83d4-753fd57b4bfe")
+	)
+	(fp_line
+		(start 7.100 4.570)
+		(end -7.100 4.570)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "5edfbf3b-7179-5737-8bdf-a18a6cb0afc7")
+	)
+	(fp_line
+		(start -7.100 4.570)
+		(end -7.100 -4.570)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "395a4c5a-2996-5e31-b356-807fed8f6b05")
+	)
+	(fp_line
+		(start -7.500 -5.000)
+		(end 7.500 -5.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "f468966c-341c-52e5-af59-fcdfd51e315c")
+	)
+	(fp_line
+		(start 7.500 -5.000)
+		(end 7.500 5.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "635c027a-395e-58a0-b517-918aa18b58ff")
+	)
+	(fp_line
+		(start 7.500 5.000)
+		(end -7.500 5.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "7f2b836a-ca0a-5b0c-8e0e-4c9a60707fa5")
+	)
+	(fp_line
+		(start -7.500 5.000)
+		(end -7.500 -5.000)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "37b90245-9698-5b94-89c2-8066c28c1917")
+	)
+	(fp_line
+		(start -7.100 4.570)
+		(end -4.815 4.570)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "c0ac8894-4939-561a-8e11-e9f1becd94c1")
+	)
+	(fp_line
+		(start -7.100 4.570)
+		(end -7.100 2.285)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "324a95ae-dcb5-5f2a-a3a3-d3049a11e868")
+	)
+	(fp_line
+		(start 7.100 -4.570)
+		(end 4.815 -4.570)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "41f78a29-b39a-53e3-b3e6-b0d65ff78428")
+	)
+	(fp_line
+		(start 7.100 -4.570)
+		(end 7.100 -2.285)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "13baee18-c301-5de0-a719-d41d90b1932a")
+	)
+	(fp_line
+		(start 7.100 4.570)
+		(end 4.815 4.570)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9c3ab502-a963-5939-b75d-82b3a633a1b6")
+	)
+	(fp_line
+		(start 7.100 4.570)
+		(end 7.100 2.285)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "0a1f1584-e941-5754-80a8-2a6104795f16")
+	)
+	(fp_line
+		(start -7.100 -4.570)
+		(end -4.815 -4.570)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "38df457f-07ae-54c5-aa56-dc2bd5610ef7")
+	)
+	(fp_line
+		(start -7.100 -4.570)
+		(end -7.100 -2.285)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "9b189fcf-cd24-5057-8eaf-fdb26ebeed99")
+	)
+	(fp_circle
+		(center -6.200 3.700)
+		(end -6.050 3.700)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "0ab0ed87-e66d-5eff-8d15-0501c75db8bd")
+	)
+	(pad "1" smd roundrect
+		(at -2.540 2.415)
+		(size 1.270 2.280)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "12d0987a-d075-5923-8166-0a72ebb1ebf1")
+	)
+	(pad "2" smd roundrect
+		(at 2.540 2.415)
+		(size 1.270 2.280)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f0b53a06-e1b1-56df-9d39-e1e0f4eece4b")
+	)
+	(pad "3" smd roundrect
+		(at 2.540 -2.415)
+		(size 1.270 2.280)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "be69476d-08f1-59f4-a235-04ac85ec3109")
+	)
+	(pad "4" smd roundrect
+		(at -2.540 -2.415)
+		(size 1.270 2.280)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.2)
+		(uuid "f707b55e-465d-5fc7-a19d-cbd698fda369")
+	)
+)

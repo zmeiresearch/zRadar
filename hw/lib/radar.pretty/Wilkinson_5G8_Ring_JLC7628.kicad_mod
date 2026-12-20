@@ -1,0 +1,166 @@
+(footprint "Wilkinson_5G8_Ring_JLC7628"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Printed Wilkinson splitter for 5.8 GHz on JLC04161H-7628 (L1 over L2, solder mask on), net tie for Device:NetTie_3_Tee. Two semicircular 70.7 ohm arms 0.164 mm wide, 7.15 mm along the centreline from the junction to the resistor pad centre (ring centreline diameter 4.879 mm); pads 1/2 = the R_0402_1005Metric lands at +-0.51 (copper only: the resistor footprint brings mask and paste) plus 0.358 mm 50 ohm stubs to y = -3.706 (route the outputs outwards from the stub ends); pad 3 = 50 ohm input at the junction (+y). Place the 100 ohm 0402 resistor at (0, -2.386), rotation 0. F.Cu keep-out 1.0 mm around the arms and the stubs (no pour, no vias; the model had no pour at all). Simulated in openEMS 2026-11-07 (design/openems, LO_DESIGN_INPUT.md section 5); square output bends as simulated.")
+	(tags "Wilkinson splitter net tie 5.8GHz RF")
+	(property "Reference" "REF**"
+		(at 0 4.321 0)
+		(layer "F.Fab")
+		(uuid "a13e658c-290a-5392-8857-642279644b8c")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "Wilkinson_5G8_Ring_JLC7628"
+		(at 0 5.121 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "52421ec5-de31-5483-a17f-0261201b6376")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0.000 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "077b8eea-fdf0-5631-a72c-f132acade101")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0.000 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1c98fe98-bb7c-57ba-baa5-c901930eb3c3")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+	(net_tie_pad_groups "1, 2, 3")
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_arc
+		(start 0.0000 2.4395)
+		(mid 2.4259 0.2564)
+		(end 0.5100 -2.3856)
+		(stroke
+			(width 0.164)
+			(type solid)
+		)
+		(layer "F.Cu")
+		(uuid "579a2a9a-9485-560d-b3a5-1a451cbfea82")
+	)
+	(fp_arc
+		(start -0.0000 2.4395)
+		(mid -2.4259 0.2564)
+		(end -0.5100 -2.3856)
+		(stroke
+			(width 0.164)
+			(type solid)
+		)
+		(layer "F.Cu")
+		(uuid "5c16e650-e3dd-59dc-9dc2-a1e1a878891e")
+	)
+	(fp_rect
+		(start -0.5 -2.6356)
+		(end 0.5 -2.1356)
+		(stroke
+			(width 0.05)
+			(type dash)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0b4f42df-19ba-579d-b517-69297f2a1fc8")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 2.4395 0)
+		(stroke
+			(width 0.05)
+			(type dash)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "06de0a95-c03f-5bd3-8916-5af6cc915e88")
+	)
+	(pad "1" smd rect
+		(at -0.5100 -2.3856)
+		(size 0.5400 0.6400)
+		(layers "F.Cu")
+		(uuid "6776cc02-e1dc-5568-a283-c4b4ebe342e9")
+	)
+	(pad "1" smd rect
+		(at -0.5100 -3.1351)
+		(size 0.3580 1.4990)
+		(layers "F.Cu")
+		(uuid "d2f4a1c4-187e-5fc6-a665-2696c7375ab1")
+	)
+	(pad "2" smd rect
+		(at 0.5100 -2.3856)
+		(size 0.5400 0.6400)
+		(layers "F.Cu")
+		(uuid "3c02a572-028d-5cbe-82ff-c011fd295698")
+	)
+	(pad "2" smd rect
+		(at 0.5100 -3.1351)
+		(size 0.3580 1.4990)
+		(layers "F.Cu")
+		(uuid "9e39a423-329d-5177-99e3-501f706b0435")
+	)
+	(pad "3" smd rect
+		(at 0.0000 2.5575)
+		(size 0.3580 0.4000)
+		(layers "F.Cu")
+		(uuid "ce09377f-a066-526d-8b40-47a0143d8f7f")
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layer "F.Cu")
+		(uuid "1e5850d9-f0b6-5a8e-b95a-68b4c1488b73")
+		(name "Wilkinson keep-out")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias not_allowed)
+			(pads allowed)
+			(copperpour not_allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy -1.6890 -3.0900) (xy -1.9380 -2.9402) (xy -2.1738 -2.7704) (xy -2.3948 -2.5817) (xy -2.5996 -2.3755) (xy -2.7866 -2.1531) (xy -2.9546 -1.9160) (xy -3.1025 -1.6659) (xy -3.2293 -1.4044) (xy -3.3341 -1.1334) (xy -3.4162 -0.8546) (xy -3.4750 -0.5701) (xy -3.5102 -0.2816) (xy -3.5214 0.0088) (xy -3.5087 0.2991) (xy -3.4721 0.5873) (xy -3.4119 0.8716) (xy -3.3284 1.1500) (xy -3.2223 1.4205) (xy -3.0942 1.6813) (xy -2.9450 1.9307) (xy -2.7758 2.1669) (xy -2.5877 2.3884) (xy -2.3820 2.5936) (xy -2.1600 2.7812) (xy -1.9234 2.9498) (xy -1.6736 3.0983) (xy -1.4124 3.2258) (xy -1.1417 3.3313) (xy -0.8631 3.4140) (xy -0.5787 3.4736) (xy -0.2903 3.5095) (xy -0.0000 3.5215) (xy 0.2903 3.5095) (xy 0.5787 3.4736) (xy 0.8631 3.4140) (xy 1.1417 3.3313) (xy 1.4124 3.2258) (xy 1.6736 3.0983) (xy 1.9234 2.9498) (xy 2.1600 2.7812) (xy 2.3820 2.5936) (xy 2.5877 2.3884) (xy 2.7758 2.1669) (xy 2.9450 1.9307) (xy 3.0942 1.6813) (xy 3.2223 1.4205) (xy 3.3284 1.1500) (xy 3.4119 0.8716) (xy 3.4721 0.5873) (xy 3.5087 0.2991) (xy 3.5214 0.0088) (xy 3.5102 -0.2816) (xy 3.4750 -0.5701) (xy 3.4162 -0.8546) (xy 3.3341 -1.1334) (xy 3.2293 -1.4044) (xy 3.1025 -1.6659) (xy 2.9546 -1.9160) (xy 2.7866 -2.1531) (xy 2.5996 -2.3755) (xy 2.3948 -2.5817) (xy 2.1738 -2.7704) (xy 1.9380 -2.9402) (xy 1.6890 -3.0900) (xy 1.6890 -4.8846) (xy -1.6890 -4.8846)
+			)
+		)
+	)
+	(embedded_fonts no)
+)
