@@ -26,3 +26,5 @@ hw/_out/
 # sim/ (simulator)
 sim/examples/out/
 .venv/
+
+tmp
