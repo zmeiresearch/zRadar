@@ -3,10 +3,10 @@
 	(generator "pcbnew")
 	(generator_version "9.0")
 	(layer "F.Cu")
-	(descr "Crystek CCHD-950 9 x 14 mm SMD oscillator, 4 pads: 1 NC, 2 GND, 3 OUT, 4 Vdd. Suggested pad layout from the datasheet: pads 1.27 x 2.28, 5.08 mm apart horizontally, 7.11 mm overall vertically. Transcribed; numbering assumes pin 1 at the bottom left of the top view (index dot).")
+	(descr "Crystek CCHD-950 9 x 14 mm SMD oscillator, 4 pads: 1 NC, 2 GND, 3 OUT, 4 Vdd. Datasheet suggested pad layout (CCHD-950 rev R p. 2): pads 1.27 x 2.28 mm, 5.08 mm apart horizontally, pad rows 7.11 mm centre to centre (inner edges 4.83 mm apart); outer pad edge extended to 0.5 mm past the 9.14 mm body for hand soldering (owner, 2026-12-23), so pads 1.27 x 2.655 at y +-3.7425. Fixed 2026-12-23: the rows were 4.83 mm apart (7.11 read as the overall span; caught by the owner on the assembled carrier). Pin assignment checked on the board: the datasheet pad drawing is a bottom view.")
 	(tags "Crystek CCHD-950 oscillator 9x14")
 	(property "Reference" "REF**"
-		(at 0 -6.0)
+		(at 0 -6.4)
 		(layer "F.SilkS")
 		(uuid "b98555f3-6ba2-5436-93f6-3f7bfa18293d")
 		(effects
@@ -17,7 +17,7 @@
 		)
 	)
 	(property "Value" "Crystek_CCHD-950_9x14mm"
-		(at 0 6.0)
+		(at 0 6.4)
 		(layer "F.Fab")
 		(uuid "465a401a-7b30-5ecd-a062-d32ccbf898fb")
 		(effects
@@ -81,8 +81,8 @@
 		(uuid "395a4c5a-2996-5e31-b356-807fed8f6b05")
 	)
 	(fp_line
-		(start -7.500 -5.000)
-		(end 7.500 -5.000)
+		(start -7.500 -5.400)
+		(end 7.500 -5.400)
 		(stroke
 			(width 0.05)
 			(type default)
@@ -91,8 +91,8 @@
 		(uuid "f468966c-341c-52e5-af59-fcdfd51e315c")
 	)
 	(fp_line
-		(start 7.500 -5.000)
-		(end 7.500 5.000)
+		(start 7.500 -5.400)
+		(end 7.500 5.400)
 		(stroke
 			(width 0.05)
 			(type default)
@@ -101,8 +101,8 @@
 		(uuid "635c027a-395e-58a0-b517-918aa18b58ff")
 	)
 	(fp_line
-		(start 7.500 5.000)
-		(end -7.500 5.000)
+		(start 7.500 5.400)
+		(end -7.500 5.400)
 		(stroke
 			(width 0.05)
 			(type default)
@@ -111,8 +111,8 @@
 		(uuid "7f2b836a-ca0a-5b0c-8e0e-4c9a60707fa5")
 	)
 	(fp_line
-		(start -7.500 5.000)
-		(end -7.500 -5.000)
+		(start -7.500 5.400)
+		(end -7.500 -5.400)
 		(stroke
 			(width 0.05)
 			(type default)
@@ -212,29 +212,29 @@
 		(uuid "0ab0ed87-e66d-5eff-8d15-0501c75db8bd")
 	)
 	(pad "1" smd roundrect
-		(at -2.540 2.415)
-		(size 1.270 2.280)
+		(at -2.540 3.743)
+		(size 1.270 2.655)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.2)
 		(uuid "12d0987a-d075-5923-8166-0a72ebb1ebf1")
 	)
 	(pad "2" smd roundrect
-		(at 2.540 2.415)
-		(size 1.270 2.280)
+		(at 2.540 3.743)
+		(size 1.270 2.655)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.2)
 		(uuid "f0b53a06-e1b1-56df-9d39-e1e0f4eece4b")
 	)
 	(pad "3" smd roundrect
-		(at 2.540 -2.415)
-		(size 1.270 2.280)
+		(at 2.540 -3.743)
+		(size 1.270 2.655)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.2)
 		(uuid "be69476d-08f1-59f4-a235-04ac85ec3109")
 	)
 	(pad "4" smd roundrect
-		(at -2.540 -2.415)
-		(size 1.270 2.280)
+		(at -2.540 -3.743)
+		(size 1.270 2.655)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.2)
 		(uuid "f707b55e-465d-5fc7-a19d-cbd698fda369")
