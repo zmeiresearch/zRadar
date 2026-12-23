@@ -42,7 +42,12 @@ class UartBone:
             self.port.reset_input_buffer()
 
     def read(self, addr, length=1):
-        self.port.reset_input_buffer()
+        # Drain stale bytes instead of reset_input_buffer(): on macOS with the carrier's FT2232H that purge also drops host->board
+        # bytes still in the chip's buffer, i.e. the tail of a write sent just before (measured 2026-12-23: write + read back to
+        # back timed out every time, fine with a 2 ms gap or without the purge, 256/256).
+        stale = self.port.in_waiting
+        if stale:
+            self.port.read(stale)
         self.port.write(encode_read(addr, length))
         raw = self.port.read(4 * length)
         if len(raw) != 4 * length:

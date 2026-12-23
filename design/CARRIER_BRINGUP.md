@@ -120,16 +120,16 @@ DMM at the output capacitors; links R845 (5V0), R849 (3V8), R853 (2V4) are the p
 | Step | Quantity | Expected | Measured |
 |---|---|---|---|
 | −1 | i9 bank VCCIO (Colorlight board) | 3.3 V (assumed) | 3.3 V (DMM, 2026-12-18) |
-| 0 | Module gap at J62 | 3.7–4.2 mm (P70-1010045R range) | |
-| 1 | 12 V current, no i9 | est. 0.1–0.2 A | |
-| 1 | UVLO / OVP threshold | 9.0 V / 14.9–15.7 V | |
-| 2 | Each rail voltage | table above | |
+| 0 | Module gap at J62 | 3.7–4.2 mm (P70-1010045R range) | ≈ 2.5 mm at the J62 end (owner, 2026-12-23): below the P70-1010045R working range; J62 soldered anyway, the module sits at a slight angle (≈ 3.5 mm at the far end); JTAG works |
+| 1 | 12 V current, no i9 | est. 0.1–0.2 A | ≈ 120 mA at 12.0 V (board 1, 2026-12-23) |
+| 1 | UVLO / OVP threshold | 9.0 V / 14.9–15.7 V | UVLO not recorded / OVP off at ≈ 15.4 V, back on at ≈ 15.1 V (2026-12-23) |
+| 2 | Each rail voltage | table above | nominal (DMM): +2V4, +3V8, +5V0, +3V3_AON, +6V5, +3V3_A, +1V8_A, +1V8_D, +3V3_D, +3V3_CLK, +12V (slots); D501 on (2026-12-23) |
 | 2 | 3V8 / 2V4 link current, no i9 | | |
-| 2 | Buck free-run frequencies | 2.1 / 2.2 MHz | |
-| 3 | 100 / 25 MHz present | yes | |
-| 4 | 12 V current with i9 | est. 0.4–0.5 A | |
+| 2 | Buck free-run frequencies | 2.1 / 2.2 MHz | U81 ≈ 2.14 MHz, U85 ≈ 2.19 MHz; U84/U86 not yet. Ripple "minimal" on a hand-held scope; precise ripple and start-up order still to do (2026-12-23) |
+| 3 | 100 / 25 MHz present | yes | SYSCLK25 (AD9508 OUT2) present: FPGA ref PLL locked, `ref_freq_hz` 99 999 200 (−8 ppm vs the module oscillator; 2026-12-23); OUT0/OUT1/OUT3 not checked directly |
+| 4 | 12 V current with i9 | est. 0.4–0.5 A | not recorded. **Start-up deadlock with the module fitted** (board 1, 2026-12-23): bucks held off (U88.2 ≈ 1 V via the unpowered FPGA's bank-3 clamp, U88.4 0 V); bench fix: U88 VCC moved from +3V3_AON to +3V3_D (owner rework), all rails then nominal |
 | 4 | i9 bank VCCIO | 3.3 V (assumed) | |
-| 4 | LiteX PHY index of J20; stream at 40 MB/s / max | 0 or 1; 0 lost | |
+| 4 | LiteX PHY index of J20; stream at 40 MB/s / max | 0 or 1; 0 lost | PHY 1 (as measured in step −1); JTAG IDCODE 0x41112043 through J62, UART `link` 0/256, Etherbone `link` 0/256; over Wi-Fi 10 MB/s 0 lost, 20 MB/s 1 lost of 151 036 (2026-12-23); wired 40 MB/s still to do |
 | 4 | U88 input during configuration (EN/SYNC margin) | ≥ 2.0 V, no buck restart | |
 | 5 | `clk_ref_freq`; SYNC_TPS back to high after SYSCLK25 stops | 100 MHz; ≤ ~1 µs | |
 | 5 | EN/SYNC duty at the farthest TPS62913 | 45–55 % | |

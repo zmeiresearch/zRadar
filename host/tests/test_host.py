@@ -38,6 +38,10 @@ class FakeSerial:
     def reset_input_buffer(self):
         self.out = b""
 
+    @property
+    def in_waiting(self):
+        return len(self.out)
+
     def write(self, data):
         cmd, n = data[0], data[1]
         addr = struct.unpack(">I", data[2:6])[0]
