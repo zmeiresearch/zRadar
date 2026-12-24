@@ -57,3 +57,67 @@ def test_unpack():
     payload = np.arange(8, dtype=np.uint32) | (np.arange(8, dtype=np.uint32) + 100) << 16
     v = decimated_vectors(payload)
     assert v.shape == (2, 8) and v[0].tolist() == [0, 100, 1, 101, 2, 102, 3, 103]
+
+
+class FakeStep6Regs(FakeAFERegs):
+    """FakeAFERegs + the receiver CSRs: aligned only at offset 5, swap 1, msb first; lanes in `dead` always count errors."""
+
+    GOOD = 5 | 1 << 4
+
+    def __init__(self, dead=()):
+        super().__init__()
+        self.cfg, self.words, self.dead = 0, 0, set(dead)
+
+    def write(self, name, v):
+        if name == "adc_deser_cfg":
+            self.cfg = v
+        elif name.startswith("adc_deser_") or name == "afe_reset_us":
+            pass
+        else:
+            super().write(name, v)
+
+    def read(self, name):
+        good = (self.cfg & 0x3F) == self.GOOD
+        if name == "adc_deser_cfg":
+            return self.cfg
+        if name == "adc_deser_fclk":
+            return 0xFC0 if good else 0x3F0
+        if name == "adc_deser_words_count":
+            self.words += 1000
+            return self.words
+        if name.startswith("adc_deser_errors"):
+            return 0 if good and int(name[-1]) not in self.dead else 7
+        if name.startswith("adc_deser_word") or name == "adc_deser_pattern":
+            return 0
+        return super().read(name)
+
+
+def test_step6_bringup_sequence():
+    from radarhost import adc
+    r = FakeStep6Regs()
+    rep = adc.bringup(r, AFE5801(r), channels=(0, 7), coarse_gain=13)
+    assert rep["spi_readback"][1] == rep["spi_readback"][2]
+    assert rep["align"]["offset"] == 5 and rep["align"]["swap"] == 1 and rep["align"]["lsb_first"] == 0
+    assert (r.afe[1] >> 2) & 0xFF == 0b01111110          # setup ran after the alignment
+    assert r.afe[5] == 0                                  # read-back scratch value cleared
+
+
+def test_step6_spi_failure_is_reported():
+    import pytest
+    from radarhost import adc
+
+    class Broken(FakeStep6Regs):
+        def read(self, name):
+            return 0 if name == "afe_spi_miso" else super().read(name)
+    r = Broken()
+    with pytest.raises(RuntimeError, match="step 6 SPI"):
+        adc.bringup(r, AFE5801(r))
+
+
+def test_align_ignores_lanes_not_checked():
+    import pytest
+    from radarhost import adc
+    r = FakeStep6Regs(dead=(2, 3))                       # e.g. LVDS outputs powered down
+    with pytest.raises(RuntimeError):
+        adc.align(r, AFE5801(r), settle_s=0)
+    assert adc.align(r, AFE5801(r), settle_s=0, lanes=(0, 7))["offset"] == 5

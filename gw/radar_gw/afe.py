@@ -157,18 +157,26 @@ class Deser(LiteXModule, AutoCSR):
         self.comb += [self.valid.eq(stage)] + [self.data[i].eq(words[i]) for i in range(8)]
 
         # --- status and pattern checker ------------------------------------------------------------------------
+        # Pipelined away from the words: the words sit next to the decimator FIFO, the checker and status registers next
+        # to the CSR bank, and the direct path needed 5.2 ns of routing into a carry chain (9.8 ns of the 10 ns cycle,
+        # nextpnr 2026-12-24). Stage c: local copy of the words; stage m: per-lane mismatch; then the counters.
+        c_stage, m_stage = Signal(), Signal()
+        c_w = [Signal(BITS, name=f"cw{i}") for i in range(N_LANES)]
+        self.sync.ref += [c_stage.eq(stage), m_stage.eq(c_stage)] + [c_w[i].eq(words[i]) for i in range(N_LANES)]
         prev = [Signal(BITS, name=f"prev{i}") for i in range(8)]
         armed = Signal()
-        self.sync.ref += If(stage, self.fclk.status.eq(words[8]), self.words_count.status.eq(self.words_count.status + 1),
-                            armed.eq(1))
+        self.sync.ref += [If(c_stage, self.fclk.status.eq(c_w[8]), self.words_count.status.eq(self.words_count.status + 1)),
+                          If(m_stage, armed.eq(1))]
         clear = Signal()
         self.specials += MultiReg(self.clear.storage, clear, "ref")
+        checking = Signal()
+        self.sync.ref += checking.eq(self.pattern.storage != 0)
         for i in range(8):
             exp = Signal(BITS, name=f"exp{i}")
+            mism = Signal(name=f"mism{i}")
             self.comb += If(self.pattern.storage == 1, exp.eq(prev[i] + 1)).Else(exp.eq(self.pattern_value.storage))
             err = self._errors[i].status
             self.sync.ref += [
-                If(stage, prev[i].eq(words[i]), self._lane_word[i].status.eq(words[i])),
-                If(clear, err.eq(0)).Elif(stage & armed & (self.pattern.storage != 0) & (words[i] != exp) & (err != 0xFFFF),
-                                          err.eq(err + 1)),
+                If(c_stage, prev[i].eq(c_w[i]), self._lane_word[i].status.eq(c_w[i]), mism.eq(c_w[i] != exp)),
+                If(clear, err.eq(0)).Elif(m_stage & armed & checking & mism & (err != 0xFFFF), err.eq(err + 1)),
             ]

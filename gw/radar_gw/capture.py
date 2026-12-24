@@ -29,8 +29,14 @@ class RawCapture(LiteXModule, AutoCSR):
         self.comb += ps.i.eq(self.ctrl.fields.arm)
         ext = Signal()
         self.specials += MultiReg(self.ctrl.fields.ext_trigger, ext, "ref")
+        # one pipeline register on the words, the strobe and the trigger (delayed together, so the first captured sample
+        # is unchanged): the block RAMs sit far from the receiver words and share them with the decimator and the checker
+        valid_in, data_in = valid, data
+        valid = Signal()
+        data = [Signal(len(x), name=f"capd{k}") for k, x in enumerate(data_in)]
         trig = Signal()
-        self.comb += trig.eq(trigger if trigger is not None else 0)
+        self.sync.ref += [valid.eq(valid_in), trig.eq(trigger if trigger is not None else 0)] + \
+                         [d.eq(x) for d, x in zip(data, data_in)]
 
         armed, running, done = Signal(), Signal(), Signal()
         addr = Signal(max=depth + 1)

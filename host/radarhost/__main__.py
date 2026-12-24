@@ -1,6 +1,7 @@
 """Command line: python -m radarhost (--port /dev/tty.usbserial-XXXX1 | --ip 192.168.1.50) <command>
 
 info | status | link | leds U0 U1 | clocks | stream-test --dst PC_IP [--rate MB/s] | run --dst PC_IP [--frames N] | sync [--tps 0/1] [--v6v5 0/1] [--duty-tps %] [--duty-6v5 %] [--phase %] | ad9508-reset [us]
+net [--set-ip A.B.C.D] [--set-mac xx:xx:xx:xx:xx:xx] | afe bringup [--channels 1,8] [--gain 13] | afe lanes | afe read REG | afe write REG VALUE | afe reset | afe pdn 0/1   (G3, step 6)
 """
 import argparse
 import sys
@@ -33,6 +34,16 @@ def main(argv=None):
     p.add_argument("--phase", type=int, help="LM53603 edge after the TPS edge, %% of the period")
     p = sub.add_parser("ad9508-reset")
     p.add_argument("us", type=int, nargs="?", default=10)
+    p = sub.add_parser("net", help="board IP / MAC: show, or set at run time (volatile; build defaults after a reload)")
+    p.add_argument("--set-ip", dest="new_ip", help="new board IP")
+    p.add_argument("--set-mac", dest="new_mac", help="new board MAC (e.g. 10:e2:d5:00:00:02)")
+    p = sub.add_parser("afe", help="G3: AFE5801 SPI and the LVDS receiver (bring-up step 6)")
+    p.add_argument("action", choices=("bringup", "lanes", "read", "write", "reset", "pdn"),
+                   help="bringup = reset, SPI read-back, align, setup in one process (separate calls do not share the "
+                        "driver's shadow registers)")
+    p.add_argument("args", nargs="*", help="read: REG; write: REG VALUE; pdn: 0/1 (numbers in C notation, e.g. 0x99)")
+    p.add_argument("--channels", default="1,8", help="active AFE channels 1..8 after setup (default 1,8 = TEST1/TEST8 inputs)")
+    p.add_argument("--gain", type=int, default=13, help="COARSE_GAIN (13 = +8 dB sensitive, 31 = +26 dB robust)")
     p = sub.add_parser("stream-test", help="G2: test-counter stream, received and checked here")
     p.add_argument("--dst", required=True, help="this PC's IP address on the board's network")
     p.add_argument("--udp-port", type=int, default=5000)
@@ -73,6 +84,14 @@ def main(argv=None):
         print(board.clocks())
     elif a.cmd == "ad9508-reset":
         board.ad9508_reset(a.us)
+    elif a.cmd == "net":
+        res = board.net_config(ip=a.new_ip, mac=a.new_mac)
+        if res is None:
+            print(f"applied; the board now answers on {a.new_ip or a.ip}")
+        else:
+            print(f"ip {res[0]}  mac {res[1]}")
+    elif a.cmd == "afe":
+        return _afe(board.regs, a)
     elif a.cmd == "stream-test":
         import socket
         from .stream import receive
@@ -144,6 +163,41 @@ def _run(board, a):
         np.savez_compressed(a.record, numbers=np.array([r[0] for r in recorded]),
                             codes=np.stack([r[1] for r in recorded]), complete=np.stack([r[2] for r in recorded]))
     return 1 if (st.lost or st.incomplete or st.tx_mismatch) else 0
+
+
+def _afe(regs, a):
+    from . import adc
+    from .afe5801 import AFE5801
+    afe = AFE5801(regs)
+    num = [int(x, 0) for x in a.args]
+    if a.action == "bringup":
+        ch = tuple(int(c) - 1 for c in a.channels.split(","))
+        rep = adc.bringup(regs, afe, channels=ch, coarse_gain=a.gain)
+        r, w, g = rep["spi_readback"]
+        print(f"SPI read-back: register {r} wrote 0x{w:04X} read 0x{g:04X}  OK")
+        print(f"receiver: {rep['words_per_s'] / 1e6:.1f} M vectors/s (25 expected, coarse)")
+        al = rep["align"]
+        print(f"aligned: offset {al['offset']} swap {al['swap']} lsb_first {al['lsb_first']} (record in CARRIER_BRINGUP.md)")
+        _print_lanes(rep["lanes"])
+        print(f"setup done: channels {a.channels} active, COARSE_GAIN {a.gain}; measure the 2V4/3V8 currents now")
+    elif a.action == "lanes":
+        _print_lanes(adc.lanes_status(regs))
+    elif a.action == "read":
+        print(f"0x{afe.read(num[0]):04X}")
+    elif a.action == "write":
+        afe.write(num[0], num[1])
+    elif a.action == "reset":
+        afe.reset()
+    elif a.action == "pdn":
+        afe.power_down(num[0])
+    return 0
+
+
+def _print_lanes(st):
+    print(f"FCLK 0x{st['fclk']:03X}{' (aligned)' if st['fclk'] == 0xFC0 else ''}, vectors {st['words']}, "
+          f"cfg 0x{st['cfg']:05X}, pattern check {st['pattern']}")
+    for i in range(8):
+        print(f"  ch{i + 1}: word 0x{st['word'][i]:03X}  errors {st['errors'][i]}")
 
 
 if __name__ == "__main__":

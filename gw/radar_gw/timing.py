@@ -59,8 +59,14 @@ class ChirpTiming(LiteXModule, AutoCSR):
         t = Signal(20)
         frames_done = Signal(16)
         done = Signal()                               # stopped by the frame count: wait for run to be cleared first
-        last_cycle = Signal()
-        self.comb += last_cycle.eq(t == period - 1)
+        # The settings are static while running, so their "minus one" forms are registers, and the end of the chirp is
+        # flagged one cycle ahead (t == period - 2) as a register: the inline subtract + compare + chirp/frame compares
+        # were the ref critical path (2.3 ns logic + 7.6 ns routing of 10 ns, nextpnr 2026-12-24). Needs period >= 3.
+        p_m2, c_m1, f_m1 = Signal(20), Signal(16), Signal(16)
+        last_cycle, last_chirp, last_frame, frames_lim = Signal(), Signal(), Signal(), Signal()
+        self.sync.ref += [p_m2.eq(period - 2), c_m1.eq(chirps - 1), f_m1.eq(frames - 1), frames_lim.eq(frames != 0),
+                          last_cycle.eq(self.running & (t == p_m2) & ~last_cycle),
+                          last_chirp.eq(self.chirp_no == c_m1), last_frame.eq(frames_done == f_m1)]
         self.sync.ref += [
             If(~run, done.eq(0)),
             If(~self.running,
@@ -69,9 +75,9 @@ class ChirpTiming(LiteXModule, AutoCSR):
             .Else(
                 If(last_cycle,
                     t.eq(0),
-                    If(self.chirp_no == chirps - 1,
+                    If(last_chirp,
                         self.chirp_no.eq(0), self.frame_no.eq(self.frame_no + 1), frames_done.eq(frames_done + 1),
-                        If(~run, self.running.eq(0)).Elif((frames != 0) & (frames_done + 1 == frames),
+                        If(~run, self.running.eq(0)).Elif(frames_lim & last_frame,
                                                            self.running.eq(0), done.eq(1)))
                     .Else(self.chirp_no.eq(self.chirp_no + 1)))
                 .Else(t.eq(t + 1))),

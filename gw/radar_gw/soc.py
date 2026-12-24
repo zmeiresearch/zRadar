@@ -17,6 +17,7 @@ from litex.soc.integration.soc_core import SoCMini
 
 from .clocking import F_GEN, BuckSync
 from .housekeeping import Housekeeping
+from .netcfg import DEFAULT_MAC, NetConfig
 from .eth_timing import pipeline_tx
 from .streamer import UDPStreamer
 
@@ -60,7 +61,7 @@ class CRG(LiteXModule):
 
 
 class RadarSoC(SoCMini):
-    def __init__(self, platform, sys_clk_freq=40e6, uart_baud=115_200, git_hash=0, dirty=0, sim=False, eth_phy=None, eth_ip="192.168.1.50", stream_port=5000,
+    def __init__(self, platform, sys_clk_freq=40e6, uart_baud=115_200, git_hash=0, dirty=0, sim=False, eth_phy=None, eth_ip="192.168.1.50", eth_mac=None, stream_port=5000,
                  eth_tx_pll=False, eth_tx_pipe=False, with_adc=True):
         SoCMini.__init__(self, platform, sys_clk_freq, ident=f"radar carrier gateware ({platform.variant})",
                          ident_version=not sim)
@@ -119,7 +120,10 @@ class RadarSoC(SoCMini):
                                           # tx_delay=0 as in litex-boards' colorlight_i5 target: the module's B50612D adds
                                           # the RGMII TX clock delay itself; LiteEth's default 2 ns on top breaks transmit
                                           tx_delay=0)
-            self.add_etherbone(phy=self.ethphy, ip_address=eth_ip, data_width=32)
+            # board IP and MAC as registers (net_ block, netcfg.py): defaults from the build, changed at run time
+            self.net = NetConfig(eth_ip, DEFAULT_MAC if eth_mac is None else eth_mac)
+            self.add_etherbone(phy=self.ethphy, ip_address=self.net.ip_address, mac_address=self.net.mac_address,
+                               data_width=32)
             if eth_tx_pipe:     # register stages in LiteEth's 125 MHz transmit path (eth_timing.py, option 4)
                 pipeline_tx(self.ethcore_etherbone.mac.core)
             port = self.ethcore_etherbone.udp.crossbar.get_port(stream_port, dw=32)

@@ -41,6 +41,19 @@ class Board:
         return Info(variant=VARIANTS.get(r("hk_variant"), "?"), api=r("hk_api"), git_hash=f"{r('hk_git_hash'):08x}",
                     dirty=bool(r("hk_dirty")), uptime_s=r("hk_uptime"), ident=self.regs.const.get("config_identifier", ""))
 
+    def net_config(self, ip=None, mac=None):
+        """Board IP / MAC (gateware net_ block). None keeps the active value; a change is staged and applied in one write.
+        Returns the active (ip, mac) as strings. Over Etherbone the board answers on the new IP from then on; the PC
+        learns the new MAC by ARP. Volatile: a bitstream reload returns to the build defaults."""
+        r = self.regs
+        if ip is not None or mac is not None:
+            r.write("net_ip", ip_to_int(ip) if ip is not None else r.read("net_active_ip"))
+            r.write("net_mac", mac_to_int(mac) if mac is not None else r.read("net_active_mac"))
+            r.write("net_apply", 1)
+            if hasattr(r.t, "comm"):                  # Etherbone: the old address no longer answers
+                return None
+        return int_to_ip(r.read("net_active_ip")), int_to_mac(r.read("net_active_mac"))
+
     def link_test(self, n=16):
         """Write and read back the scratch register n times; returns the number of mismatches."""
         bad = 0
@@ -160,3 +173,28 @@ class Board:
     def timing_status(self):
         return {"running": bool(self.regs.read("tim_status") & 1), "frame": self.regs.read("tim_frame"),
                 "chirp": self.regs.read("tim_chirp")}
+
+
+def ip_to_int(s):
+    b = [int(x) for x in s.split(".")]
+    if len(b) != 4 or not all(0 <= x <= 255 for x in b):
+        raise ValueError(f"not an IPv4 address: {s}")
+    return b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]
+
+
+def int_to_ip(v):
+    return ".".join(str(v >> s & 0xFF) for s in (24, 16, 8, 0))
+
+
+def mac_to_int(s):
+    b = s.replace("-", ":").split(":")
+    if len(b) != 6:
+        raise ValueError(f"MAC needs 6 bytes: {s}")
+    v = int("".join(f"{int(x, 16):02x}" for x in b), 16)
+    if v >> 40 & 1:
+        raise ValueError(f"multicast bit set in {s}: not usable as a board MAC")
+    return v
+
+
+def int_to_mac(v):
+    return ":".join(f"{v >> s & 0xFF:02x}" for s in range(40, -8, -8))

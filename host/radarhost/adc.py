@@ -15,10 +15,11 @@ def _cfg(offset, swap, lsb_first, inv):
     return (offset & 0xF) | (int(swap) << 4) | (int(lsb_first) << 5) | (inv << 9)
 
 
-def align(regs, afe, settle_s=0.002):
-    """Find offset / Q0-Q1 swap / bit order with the AFE ramp pattern: FCLK must read 0xFC0 and all active lanes count up
-    without errors. Returns the chosen settings and the error counts; raises if no setting works. The inversion mask
-    (lanes routed with _P on the complement ball) is kept from the gateware default."""
+def align(regs, afe, settle_s=0.002, lanes=range(8)):
+    """Find offset / Q0-Q1 swap / bit order with the AFE ramp pattern: FCLK must read 0xFC0 and the given lanes (0-based AFE
+    channels; default all 8) count up without errors. Run it before powering down channels (`AFE5801.setup`): a lane whose
+    LVDS output is off never passes. Returns the chosen settings and the error counts; raises if no setting works. The
+    inversion mask (lanes routed with _P on the complement ball) is kept from the gateware default."""
     inv = regs.read("adc_deser_cfg") >> 9
     afe.pattern("ramp")
     regs.write("adc_deser_pattern", 1)
@@ -33,12 +34,46 @@ def align(regs, afe, settle_s=0.002):
                 regs.write("adc_deser_clear", 0)
                 time.sleep(settle_s)
                 errs = [regs.read(f"adc_deser_errors{i}") for i in range(8)]
-                if not any(errs):
+                if not any(errs[i] for i in lanes):
                     afe.pattern("none")
                     regs.write("adc_deser_pattern", 0)
                     return {"offset": off, "swap": swap, "lsb_first": lsb_first, "errors": errs}
     raise RuntimeError("LVDS alignment failed: no offset/swap/bit order gives FCLK 0xFC0 and error-free ramps "
                        "(check DCLK, per-lane delays adc_phy_delay, and the lane inversion mask)")
+
+
+def lanes_status(regs):
+    """Receiver state: FCLK word (0xFC0 when aligned), sample vectors received, per-lane last word and error count."""
+    return {"fclk": regs.read("adc_deser_fclk"), "words": regs.read("adc_deser_words_count"),
+            "cfg": regs.read("adc_deser_cfg"), "pattern": regs.read("adc_deser_pattern"),
+            "word": [regs.read(f"adc_deser_word{i}") for i in range(8)],
+            "errors": [regs.read(f"adc_deser_errors{i}") for i in range(8)]}
+
+
+def bringup(regs, afe, channels=(0, 7), coarse_gain=13, check_reg=5, check_value=0x1A5C):
+    """CARRIER_BRINGUP step 6 in one go (one process, so the driver's shadow registers stay valid): RESET pulse, SPI write
+    and read-back of `check_reg` (5 = custom pattern value, harmless), receiver running (words counting), alignment with
+    the ramp on all 8 lanes, then `setup()` (unused channels powered down) and the final lane state. Returns a report dict;
+    raises at the first step that fails, with the step in the message."""
+    rep = {}
+    afe.reset()
+    afe.write(check_reg, check_value)
+    got = afe.read(check_reg)
+    rep["spi_readback"] = (check_reg, check_value, got)
+    if got != check_value:
+        raise RuntimeError(f"step 6 SPI: wrote 0x{check_value:04X} to register {check_reg}, read back 0x{got:04X} "
+                           "(SDOUT path through the translator, SEN/SCLK, AFE powered?)")
+    afe.write(check_reg, 0)
+    t0, w0 = time.monotonic(), regs.read("adc_deser_words_count")
+    time.sleep(0.05)
+    t1, w1 = time.monotonic(), regs.read("adc_deser_words_count")
+    rep["words_per_s"] = ((w1 - w0) & 0xFFFFFFFF) / (t1 - t0)      # ~25e6 expected; coarse (read latency, UART ms)
+    if w1 == w0:
+        raise RuntimeError("step 6 receiver: no sample vectors (DCLK/FCLK missing: AFE clock from AD9508 OUT1, PDN, LVDS pins)")
+    rep["align"] = align(regs, afe)
+    afe.setup(coarse_gain=coarse_gain, channels=channels)
+    rep["lanes"] = lanes_status(regs)
+    return rep
 
 
 def capture(regs, timeout=1.0, ext_trigger=False, chunk=64):

@@ -169,3 +169,35 @@ def test_etherbone_wrapper():
     e = Etherbone(comm_cls=FakeComm)
     e.write(0x800, [7, 8])
     assert e.read(0x800, 2) == [7, 8] and e.read(0x804) == [8]
+
+
+def test_net_config_stage_and_apply():
+    from radarhost.board import Board, int_to_ip, int_to_mac, ip_to_int, mac_to_int
+    import pytest
+
+    class FakeNet:
+        """net_ block: staging registers, apply copies into the active ones."""
+        def __init__(self):
+            self.v = {"net_ip": 0, "net_mac": 0, "net_active_ip": ip_to_int("192.168.1.50"),
+                      "net_active_mac": 0x10E2D5000000}
+            self.t = object()                       # not an Etherbone transport: read back after apply
+
+        def read(self, n):
+            return self.v[n]
+
+        def write(self, n, val):
+            if n == "net_apply":
+                self.v["net_active_ip"], self.v["net_active_mac"] = self.v["net_ip"], self.v["net_mac"]
+            else:
+                self.v[n] = val
+
+    b = Board.__new__(Board)
+    b.regs = FakeNet()
+    assert b.net_config() == ("192.168.1.50", "10:e2:d5:00:00:00")
+    assert b.net_config(ip="10.0.0.50") == ("10.0.0.50", "10:e2:d5:00:00:00")      # MAC kept
+    assert b.net_config(mac="10:e2:d5:00:00:02") == ("10.0.0.50", "10:e2:d5:00:00:02")
+    assert int_to_mac(mac_to_int("10-E2-D5-00-00-0A")) == "10:e2:d5:00:00:0a" and int_to_ip(ip_to_int("1.2.3.4")) == "1.2.3.4"
+    with pytest.raises(ValueError):
+        mac_to_int("11:00:00:00:00:01")            # multicast bit
+    with pytest.raises(ValueError):
+        ip_to_int("10.0.0.256")

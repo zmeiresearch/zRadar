@@ -50,7 +50,13 @@ PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 stream-test --ds
   ≥ 31.25 MHz; 50 MHz failed timing inside LiteEth's ready chain). `ref` 100 MHz from SYSCLK25 (AD9508): buck sync, receiver
   words, decimator, capture. `dclk` 150 MHz (AFE DCLK): receiver front only. The Ethernet domain (125 MHz) margin depends
   on placement: −6 … +16 % across builds and seeds (2026-12-06), so `build.py` reruns place-and-route with further seeds
-  when timing fails and refuses (exit 1) if none passes. Never load a bitstream whose build printed FAIL.
+  when timing fails and refuses (exit 1) if none passes; the bitstream is packed only for a passing seed (a failed build
+  leaves no `.bit`). Each nextpnr run is killed after `--pnr-timeout` minutes (default 20, also `timing_sweep.py --timeout`):
+  seed 7 of a 2026-12-24 sweep livelocked in the router (8 million rip-up iterations on the last 5 arcs). Never load a
+  bitstream whose build printed FAIL.
+- Sweep 2026-12-24 (seeds 1–8, 58 % LUT, after the `ref` fixes below): stock LiteEth 7/8 seeds pass everything (`ref`
+  worst −2.6 %, Ethernet RX −0.6 … +7.7 %); before them `ref` failed 3/8 (−6.1 %). `--eth-tx-pipe` gave Ethernet
+  +2.7 … +14 % but one router livelock; stock stays the default (owner, 2026-12-24).
 - Timing study 2026-12-06 (`gw/timing_sweep.py`, 5 seeds each): nextpnr defaults best; `--eth-tx-pll` and `--eth-tx-pipe`
   (option 4: register stages + block-RAM FIFO in LiteEth's transmit path, `eth_timing.py`) gave no consistent gain. With
   G3/G4 (53 % LUT): stock +6.5 … +11.8 % (0/5 fail), option 4 −11.1 … +7.9 % (3/5 fail). Both flags stay opt-in. Structural
@@ -59,6 +65,11 @@ PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 stream-test --ds
   registered select; Array ROMs -> block RAM; block RAM straight into a multiplier -> fabric register + the multiplier's
   own input/output registers (MULT18X18D instantiated; unused inputs left open, tied to 0 they broke routing); one shared
   capture enable across the die -> a local counter per lane; async FIFO for 1-in-32-cycle data -> held register + toggle.
+  2026-12-24 (`ref` failed 3/8 seeds): receiver words straight into the pattern checker by the CSR bank and into the
+  capture RAMs -> one pipeline register each; chirp end `t == period - 1` inline with the chirp/frame compares ->
+  registered constants and an end flag one cycle early (`period` >= 3); one 4-bit select driving the decimator's
+  8 x 34-bit 16:1 accumulator read -> two registered 4:1 stages with a select copy per channel (held as `j ^ ch` so
+  yosys cannot merge the copies).
 
 ## Registers (G0, `hk_` block, API 1)
 `hk_magic` 0x52414452 ("RADR"), `hk_api`, `hk_git_hash` / `hk_dirty` (source of the build), `hk_variant` (0 carrier, 1 extboard),
@@ -71,6 +82,18 @@ PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 stream-test --ds
 clamped 30–70 / 20–80), `clk_phase_6v5` (%, LM53603 edge after the TPS edge, default 50), `clk_status` (ref locked, ref active,
 TPS running, 6V5 running, AD9508 reset in progress), `clk_ref_freq` (ref clock in Hz, 0.1 s gate on the module oscillator),
 `clk_ad9508_reset` (write N = RESET low for N µs). SYNC_TPS falls back to high (and SYNC_6V5 to low) within ~1 µs when SYSCLK25 stops.
+
+## Board IP and MAC (`net_` block, `radar_gw/netcfg.py`; owner, 2026-12-24)
+Build defaults `--eth-ip` (192.168.1.50) and `--eth-mac` (10:e2:d5:00:00:00, LiteX's default: give every board on one network
+its own). At run time: `net_ip` / `net_mac` (staging), `net_apply` (write 1: both become active in the same cycle, so the
+core never sees a half-written 48-bit MAC), `net_active_ip` / `net_active_mac`. Host:
+```
+PYTHONPATH=host .venv/bin/python -m radarhost --port /dev/tty.usbserial-XXXX1 net                  # show
+PYTHONPATH=host .venv/bin/python -m radarhost --port /dev/tty.usbserial-XXXX1 net --set-ip 10.0.0.50 --set-mac 10:e2:d5:00:00:02
+```
+Over Etherbone it works too; the board then answers only on the new IP. Volatile: a bitstream reload returns to the build
+defaults (flash-stored settings are a possible later step). An unreachable setting loses Etherbone, never UARTbone. No DHCP
+(owner, 2026-12-24: LiteEth's client is minimal, needs lease renewal and a discovery path; not needed on a bench link).
 
 ## Registers (G2, `udp_` block) and packet format v1
 `udp_ctrl` (bit 0 enable), `udp_dst_ip` (default 192.168.1.100), `udp_dst_port` / `udp_src_port` (5000), `udp_payload_words`
@@ -102,6 +125,11 @@ and 2 = decimated (chirp records since G5, assembled into frames by `host/radarh
   `adc_phy_delay` steps the per-lane delays; `adc_deser_cfg` (offset 3:0, swap 4, lsb_first 5, invert mask 17:9, default
   = D1, D2, D7), `adc_deser_pattern` (1 ramp, 2 constant `pattern_value`), `adc_deser_fclk` (0xFC0 when aligned),
   `adc_deser_wordN` / `errorsN`, `adc_deser_words_count`. Alignment search: `host/radarhost/adc.py align()`.
+- Step 6 from the command line: `radarhost --ip 192.168.1.50 afe bringup [--channels 1,8] [--gain 13]` (RESET, SPI
+  write/read-back of register 5, receiver counting, ramp alignment on all 8 lanes, then `setup()` with the unused
+  channels powered down, lane report); `afe lanes | read REG | write REG VALUE | reset | pdn 0/1` for single steps. One
+  process per call: separate calls do not share the driver's shadow registers, so multi-register setups go through
+  `bringup` or Python.
 
 ## G4: raw capture, decimator, decimated stream (`capture.py`, `decimator.py`, `adc_path.py`)
 - Raw capture: 8 ch x 4096 samples (one chirp at 25 MS/s), memory region `rawcap` at 0x40000000 (pair k at word

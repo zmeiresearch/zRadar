@@ -188,13 +188,21 @@ class Decimator(Module):
                     if ch == 0:
                         fins.append(hit & (p2 == RATIO - 1) & (j_done == j) & started[j])
         self.comb += fin_hit.eq(Cat(*fins) != 0)
-        sel_v, sel_j = Signal(), Signal(4)
-        self.sync += [sel_v.eq(fin_hit), sel_j.eq(j_done)]   # the accumulator is updated at the end of this cycle
-        done_v = Signal()
+        # The 16:1 read is two registered 4:1 stages (the accumulator is still for 3 cycles, it is read in the first), and
+        # every channel has its own select register: one 4-bit select driving 8 x 34 x 16:1 muxes was the ref critical
+        # path (fan-out over the die + mux levels, 93.6-98.9 MHz in 4 of 8 seeds, nextpnr 2026-12-24). The copies hold
+        # j ^ ch and read an array permuted the same way, so they differ and yosys cannot merge them back into one.
+        sel_v, sel_v2, done_v = Signal(), Signal(), Signal()
+        self.sync += [sel_v.eq(fin_hit), sel_v2.eq(sel_v), done_v.eq(sel_v2)]
         done_ch = [Signal((ACC_BITS, True), name=f"done{ch}") for ch in range(n_channels)]
-        self.sync += done_v.eq(sel_v)
         for ch in range(n_channels):
-            self.sync += done_ch[ch].eq(Array(accs[ch])[sel_j])
+            k = ch % SLOTS
+            sel_k, sel_k2 = Signal(4, name=f"sel_k{ch}"), Signal(2, name=f"sel_kh{ch}")
+            self.sync += [sel_k.eq(j_done ^ k), sel_k2.eq(sel_k[2:4])]   # accumulator updated at the end of this cycle
+            perm = [accs[ch][i ^ k] for i in range(SLOTS)]               # perm[j ^ k] = accs[j]
+            mid = [Signal((ACC_BITS, True), name=f"mid{ch}_{g}") for g in range(SLOTS // 4)]
+            self.sync += [mid[g].eq(Array(perm[4 * g:4 * g + 4])[sel_k[0:2]]) for g in range(SLOTS // 4)]
+            self.sync += done_ch[ch].eq(Array(mid)[sel_k2])
 
         # round half up and shift (one stage), saturate (next stage)
         lo, hi = -(1 << (OUT_BITS - 1)), (1 << (OUT_BITS - 1)) - 1
