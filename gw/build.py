@@ -36,7 +36,8 @@ def oss_cad_suite():
 def git_version():
     try:
         h = subprocess.run(["git", "-C", str(GW), "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True, check=True)
-        d = subprocess.run(["git", "-C", str(GW), "status", "--porcelain"], capture_output=True, text=True, check=True)
+        d = subprocess.run(["git", "-C", str(GW), "status", "--porcelain", "--untracked-files=no"],   # untracked files
+                           capture_output=True, text=True, check=True)                       # are not built in
         return int(h.stdout.strip(), 16), int(bool(d.stdout.strip()))
     except (subprocess.CalledProcessError, FileNotFoundError, ValueError):
         return 0, 1

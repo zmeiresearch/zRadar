@@ -634,3 +634,5 @@
 - Done (agent): gateware with the receiver fix rebuilt from the committed tree and written to board 1's flash (see the commit).
 - Learned (owner): not stated this session.
 - Open / next: 2V4/3V8 currents with the AFE configured; SELF_TEST DC levels; check the AFE5801 LSB-first default in SLOS591D; step 5 when the scope is at hand; step 7; Ethernet RX margin; `stream-test` receiver tops out at ≈ 35 MB/s on balha.
+- Done (agent): clean rebuild of 58bc931: seeds 1–6 failed Ethernet RX (116.5–123.6 MHz for 125), seed 7 passed (+0.3 %); checked in SRAM (UART/Etherbone link, AFE aligned 0 errors, 30 MB/s 0 lost), written to flash with `--verify` (0x000000–0x0A8000), board boots it (owner's request).
+- Corrections: `build.py` marked the bitstream dirty because `git status --porcelain` counts untracked files (here `.claude/` directories outside the build) (made by: agent, 2026-12-06; caught by: agent, clean build reported dirty). Fixed with `--untracked-files=no`; the flashed image still carries the flag.
