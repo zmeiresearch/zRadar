@@ -121,3 +121,21 @@ def test_align_ignores_lanes_not_checked():
     with pytest.raises(RuntimeError):
         adc.align(r, AFE5801(r), settle_s=0)
     assert adc.align(r, AFE5801(r), settle_s=0, lanes=(0, 7))["offset"] == 5
+
+
+def test_align_lsb_first_expects_reversed_fclk():
+    """Board 1, 2026-12-25: the AFE5801 sends LSB first; the receiver bit-reverses the FCLK lane too, so the aligned FCLK
+    word reads 0x03F. A 0xFC0 at another LSB-first offset is a misaligned window (its ramps count errors)."""
+    from radarhost import adc
+
+    class LsbFirst(FakeStep6Regs):
+        GOOD = 8 | 1 << 5                                 # offset 8, swap 0, lsb first
+
+        def read(self, name):
+            if name == "adc_deser_fclk":
+                c = self.cfg & 0x3F
+                return 0x03F if c == self.GOOD else (0xFC0 if c == 2 | 1 << 5 else 0x7E0)
+            return super().read(name)
+    r = LsbFirst()
+    got = adc.align(r, AFE5801(r), settle_s=0)
+    assert (got["offset"], got["swap"], got["lsb_first"]) == (8, 0, 1)

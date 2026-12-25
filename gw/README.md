@@ -33,6 +33,16 @@ PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 stream-test --ds
 .venv/bin/python -m pytest -q gw/tests host/tests       # gateware simulation + host tests, no hardware
 ```
 
+### Remote bench (`gw/bench.sh`; owner, 2026-12-25)
+Build here, test through a Linux PC on the bench (default `balha`: carrier USB + wired 1 Gbit/s Ethernet to the board):
+`gw/bench.sh setup` once, then `load` (sync + SRAM load over JTAG), `rh <radarhost args>` (`rh uart link`, `rh --ip
+192.168.1.50 info`), `fetch <file>`, `sh`; options in the script header (`BENCH_HOST`, `BENCH_DIR`, `BENCH_VARIANT`, …).
+Streams and recordings go to the bench PC (`--dst` = its address), not over Wi-Fi. Bench PC needs: OSS CAD Suite in
+`~/opt/oss-cad-suite`, the user in `plugdev` (JTAG) and `dialout` (UART), inbound UDP 5000 from the board allowed. One ssh
+connection reused for all calls: `ControlMaster auto`, `ControlPath ~/.ssh/cm-%C`, `ControlPersist 10m` in the client's
+`~/.ssh/config` (client side only). `stream-test`'s Python receiver tops out at ≈ 35 MB/s on balha (Ryzen 3 3200G): above
+that, losses are socket-buffer overflows (`RcvbufErrors` in `/proc/net/snmp`), not the link; check the NIC's `rx_packets`.
+
 ## Pins
 - `radar_gw/carrier_pins.py` is **generated from the carrier netlist** by `python3 -I gw/gen_pins.py` (after `hw-check`);
   `gw/tests/test_pins.py` fails when the schematic changed and the file was not regenerated. Never edit it by hand.
@@ -123,8 +133,12 @@ and 2 = decimated (chirp records since G5, assembled into frames by `host/radarh
 - Receiver: DELAYF + IDDRX1F per lane on DCLK (150 MHz, `dclk` domain, constrained), a 24-bit window handed to `ref`
   through a double buffer every sample; offset / Q0-Q1 swap / bit order / lane inversion and the pattern checker in `ref`.
   `adc_phy_delay` steps the per-lane delays; `adc_deser_cfg` (offset 3:0, swap 4, lsb_first 5, invert mask 17:9, default
-  = D1, D2, D7), `adc_deser_pattern` (1 ramp, 2 constant `pattern_value`), `adc_deser_fclk` (0xFC0 when aligned),
+  = D1, D2, D7), `adc_deser_pattern` (1 ramp, 2 constant `pattern_value`), `adc_deser_fclk` (0xFC0 when aligned MSB first, 0x03F LSB first),
   `adc_deser_wordN` / `errorsN`, `adc_deser_words_count`. Alignment search: `host/radarhost/adc.py align()`.
+  Measured on board 1 (2026-12-25): the AFE5801 sends **LSB first**, no swap; `lsb_first` also reverses the FCLK lane,
+  so the aligned FCLK word reads **0x03F** (0xFC0 with MSB first: `adc.fclk_expected`). The word offset is different after
+  every bitstream load (the dclk phase counter starts anywhere): align after each load. All lanes capture together by
+  construction (one central dclk counter + select, a registered copy per lane; no reliance on initial values).
 - Step 6 from the command line: `radarhost --ip 192.168.1.50 afe bringup [--channels 1,8] [--gain 13]` (RESET, SPI
   write/read-back of register 5, receiver counting, ramp alignment on all 8 lanes, then `setup()` with the unused
   channels powered down, lane report); `afe lanes | read REG | write REG VALUE | reset | pdn 0/1` for single steps. One

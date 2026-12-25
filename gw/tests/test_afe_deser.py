@@ -2,6 +2,7 @@
 0xFC0, lanes D1/D2/D7 inverted as routed) at an arbitrary bit phase; the host-style alignment search finds the offset with
 FCLK = 0xFC0, then the ramp pattern checker sees no errors and the words decode (inversion undone). dclk 150 MHz = 20 units,
 ref 100 MHz = 30 units."""
+import random
 import sys
 from pathlib import Path
 
@@ -36,9 +37,15 @@ class Top(Module):
         self.submodules.d = Deser(self.bits, invert_default=INV_MASK)
 
 
-def _sim(phase, n_words=320, inject_error_at=None):   # long enough for the 12-step search + 400 checked cycles
+def _sim(phase, n_words=320, inject_error_at=None, start=None):   # long enough for the 12-step search + 400 checked cycles
     top = Top()
     d = top.d
+    if start is not None:                            # arbitrary dclk start-up state (no reset in that domain)
+        rng = random.Random(start)
+        ph_c, sel_c, lanes = d._dclk_state
+        ph_c.reset, sel_c.reset = rng.randrange(6), rng.randrange(2)
+        for ph_l, sel_x in lanes:
+            ph_l.reset, sel_x.reset = rng.randrange(6), rng.randrange(2)
     streams = [lane_bits(i, n_words, phase) for i in range(N_LANES)]
     if inject_error_at is not None:
         streams[3][inject_error_at] ^= 1
@@ -91,3 +98,13 @@ def test_alignment_and_ramp_any_phase():
 def test_error_counter_sees_a_flipped_bit():
     r = _sim(3, inject_error_at=12 * 180 + 3 + 5)   # one bit in a late word of lane 3 (inside the checked span)
     assert r["errors"][3] >= 1 and sum(r["errors"][i] for i in range(8) if i != 3) == 0
+
+
+def test_lanes_capture_together_from_any_start_state():
+    """Board 1, 2026-12-25: per-lane phase counters aligned only by their initial values started out of step on hardware.
+    The receiver must align itself whatever the dclk flip-flops start with."""
+    for seed in range(6):
+        r = _sim(7, start=seed)
+        assert len(r["found"]) == 1, (seed, r["found"])
+        assert r["errors"] == [0] * 8, (seed, r["errors"])
+        assert [(w - 100 * i) & 0xFFF < 320 for i, w in enumerate(r["words"])] == [True] * 8

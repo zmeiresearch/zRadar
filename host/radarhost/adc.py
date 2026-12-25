@@ -6,7 +6,13 @@ import time
 
 import numpy as np
 
-FCLK_WORD = 0xFC0
+FCLK_WORD = 0xFC0       # FCLK lane word when aligned, MSB-first view (high for the first 6 bit times)
+
+
+def fclk_expected(cfg):
+    """FCLK word of an aligned receiver at deserializer config `cfg`: the gateware applies lsb_first (bit 5) to the FCLK
+    lane too, so LSB-first reads 0xFC0 bit-reversed = 0x03F (board 1, 2026-12-25: the AFE5801 sends LSB first)."""
+    return 0x03F if cfg & (1 << 5) else FCLK_WORD
 RAWCAP_BASE = 0x40000000
 DEPTH = 4096
 
@@ -16,7 +22,7 @@ def _cfg(offset, swap, lsb_first, inv):
 
 
 def align(regs, afe, settle_s=0.002, lanes=range(8)):
-    """Find offset / Q0-Q1 swap / bit order with the AFE ramp pattern: FCLK must read 0xFC0 and the given lanes (0-based AFE
+    """Find offset / Q0-Q1 swap / bit order with the AFE ramp pattern: FCLK must read `fclk_expected` and the given lanes (0-based AFE
     channels; default all 8) count up without errors. Run it before powering down channels (`AFE5801.setup`): a lane whose
     LVDS output is off never passes. Returns the chosen settings and the error counts; raises if no setting works. The
     inversion mask (lanes routed with _P on the complement ball) is kept from the gateware default."""
@@ -26,24 +32,25 @@ def align(regs, afe, settle_s=0.002, lanes=range(8)):
     for swap in (0, 1):
         for lsb_first in (0, 1):
             for off in range(12):
-                regs.write("adc_deser_cfg", _cfg(off, swap, lsb_first, inv))
+                cfg = _cfg(off, swap, lsb_first, inv)
+                regs.write("adc_deser_cfg", cfg)
                 time.sleep(settle_s)
-                if regs.read("adc_deser_fclk") != FCLK_WORD:
+                if regs.read("adc_deser_fclk") != fclk_expected(cfg):
                     continue
                 regs.write("adc_deser_clear", 1)
                 regs.write("adc_deser_clear", 0)
                 time.sleep(settle_s)
                 errs = [regs.read(f"adc_deser_errors{i}") for i in range(8)]
                 if not any(errs[i] for i in lanes):
+                    regs.write("adc_deser_pattern", 0)      # checker off first, else it counts the switch to real data
                     afe.pattern("none")
-                    regs.write("adc_deser_pattern", 0)
                     return {"offset": off, "swap": swap, "lsb_first": lsb_first, "errors": errs}
-    raise RuntimeError("LVDS alignment failed: no offset/swap/bit order gives FCLK 0xFC0 and error-free ramps "
+    raise RuntimeError("LVDS alignment failed: no offset/swap/bit order gives the aligned FCLK word and error-free ramps "
                        "(check DCLK, per-lane delays adc_phy_delay, and the lane inversion mask)")
 
 
 def lanes_status(regs):
-    """Receiver state: FCLK word (0xFC0 when aligned), sample vectors received, per-lane last word and error count."""
+    """Receiver state: FCLK word (`fclk_expected(cfg)` when aligned), sample vectors received, per-lane last word and error count."""
     return {"fclk": regs.read("adc_deser_fclk"), "words": regs.read("adc_deser_words_count"),
             "cfg": regs.read("adc_deser_cfg"), "pattern": regs.read("adc_deser_pattern"),
             "word": [regs.read(f"adc_deser_word{i}") for i in range(8)],
@@ -76,8 +83,10 @@ def bringup(regs, afe, channels=(0, 7), coarse_gain=13, check_reg=5, check_value
     return rep
 
 
-def capture(regs, timeout=1.0, ext_trigger=False, chunk=64):
-    """Arm the raw capture, wait for it, read 8 x 4096 samples (int16). Over UARTbone this takes minutes; use Etherbone."""
+def capture(regs, timeout=1.0, ext_trigger=False, chunk=16):
+    """Arm the raw capture, wait for it, read 8 x 4096 samples (int16). Over UARTbone this takes minutes; use Etherbone.
+    `chunk` <= 16: LiteX add_etherbone builds the core with buffer_depth = 16; a longer read record stalls LiteEth's receive
+    path (Etherbone, ARP and ping) until the bitstream is reloaded (board 1, 2026-12-25)."""
     regs.write("adc_cap_ctrl", 1 | (int(ext_trigger) << 1))
     t0 = time.monotonic()
     while not regs.read("adc_cap_status") & 2:

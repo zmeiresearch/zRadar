@@ -78,7 +78,7 @@ class Deser(LiteXModule, AutoCSR):
     cfg       offset (3:0, bit offset 0..11 of the word in the 24-bit window), swap (bit 4, swap Q0/Q1), lsb_first
               (bit 5), invert mask (17:9, default = lanes routed with _P on the complement ball)
     pattern   0 off, 1 ramp (+1 per sample), 2 constant = ``lvds_pattern_value`` (sync 0xFC0, deskew 0x555, custom...)
-    fclk      FCLK lane word at the current settings (0xFC0 when aligned)
+    fclk      FCLK lane word at the current settings (0xFC0 when aligned MSB first; lsb_first reverses it: 0x03F)
     errors_N  per data lane, saturating 16-bit mismatch counter (cleared by writing lvds_clear)
     words     sample vectors received (u32)
     """
@@ -103,24 +103,43 @@ class Deser(LiteXModule, AutoCSR):
         self.data = [Signal((BITS, True), name=f"adc{i}") for i in range(8)]
 
         # --- dclk: history, frame counter, double buffer, toggle ------------------------------------------------
-        # Every lane has its own phase counter next to its pins: one shared capture enable fanned out to 432 flip-flops
-        # on both sides of the die needed 7.3 ns of routing (nextpnr, 2026-12-06), more than the 6.7 ns cycle. The
-        # counters start at different values (and compare against matching offsets) so that yosys cannot merge them back
-        # into one; they all capture in the same cycle. The dclk domain has no reset: the bitstream initial values align them.
+        # One phase counter and one buffer select, each lane taking a registered copy of that state next to its pins:
+        # every lane captures in the same cycle into the same buffer by construction, whatever the start-up state (the
+        # dclk domain has no reset). Owner's option 1, 2026-12-25: the 2026-12-06 version had a counter and a select per
+        # lane, aligned only by their bitstream initial values; on board 1 they started out of step, randomly per load.
+        # A direct fan-out of one capture enable to 432 flip-flops on both sides of the die needed 7.3 ns of routing
+        # (nextpnr, 2026-12-06) against the 6.7 ns cycle; here the long routes drive only the copy flip-flops.
+        # Lane i copies (ph + i) mod 6 and sel ^ (i & 1), and undoes the offset (compare with (5 + i) mod 6, xor again), so
+        # that yosys keeps several copies instead of one: it still merges equal bits (2026-12-25 build: counter copies of
+        # lanes 0/6, 1/7, 2/8 shared, select copies one even and one odd). Correct either way (every copy is one cycle
+        # behind the same central registers); dclk met 197.9 MHz against 150 MHz with this structure.
         hist = [Signal(24, name=f"hist{i}") for i in range(N_LANES)]
         bufs = [[Signal(24, name=f"buf{b}_{i}") for i in range(N_LANES)] for b in (0, 1)]
+        ph_c = Signal(max=6, name="ph_c")
+        sel_c = Signal(name="sel_c")
+        self.sync.dclk += [If(ph_c == 5, ph_c.eq(0), sel_c.eq(~sel_c)).Else(ph_c.eq(ph_c + 1))]
         sels = []
+        self._dclk_state = (ph_c, sel_c, [])          # for the start-up test (gw/tests/test_afe_deser.py)
         for i in range(N_LANES):
-            ph = Signal(max=6, reset=i % 6, name=f"ph{i}")
+            ph_l = Signal(max=6, name=f"ph{i}")
+            sel_x = Signal(name=f"selx{i}")
             cap = Signal(name=f"cap{i}")
             sel_i = Signal(name=f"sel{i}")
-            self.comb += cap.eq(ph == (5 + i) % 6)
+            phi = Signal(max=6, name=f"phi{i}")
+            self.comb += [
+                If(ph_c >= 6 - i % 6, phi.eq(ph_c - (6 - i % 6))).Else(phi.eq(ph_c + i % 6)),   # (ph_c + i) mod 6
+                cap.eq(ph_l == (5 + i) % 6),                             # ph_c was 5 one cycle ago
+                sel_i.eq(sel_x ^ (i & 1)),                               # sel_c one cycle ago: still the old value at cap
+            ]
             self.sync.dclk += [
+                ph_l.eq(phi), sel_x.eq(sel_c ^ (i & 1)),
                 hist[i].eq(Cat(bits[i], hist[i][:22])),                  # newest pair in bits 1:0
-                If(ph == 5, ph.eq(0)).Else(ph.eq(ph + 1)),
-                If(cap, sel_i.eq(~sel_i), If(sel_i, bufs[0][i].eq(hist[i])).Else(bufs[1][i].eq(hist[i]))),
+                # at cap, sel_i is the select before the toggle: write the buffer it does not name; one cycle later
+                # sel_i names the buffer just written (the meaning the ref side expects)
+                If(cap, If(sel_i, bufs[0][i].eq(hist[i])).Else(bufs[1][i].eq(hist[i]))),
             ]
             sels.append(sel_i)
+            self._dclk_state[2].append((ph_l, sel_x))
         tog = sels[8]                                     # the FCLK lane's select doubles as the hand-over flag
 
         # --- ref: take the stable buffer -------------------------------------------------------------------------

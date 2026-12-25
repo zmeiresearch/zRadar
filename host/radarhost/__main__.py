@@ -194,7 +194,8 @@ def _afe(regs, a):
 
 
 def _print_lanes(st):
-    print(f"FCLK 0x{st['fclk']:03X}{' (aligned)' if st['fclk'] == 0xFC0 else ''}, vectors {st['words']}, "
+    from .adc import fclk_expected
+    print(f"FCLK 0x{st['fclk']:03X}{' (aligned)' if st['fclk'] == fclk_expected(st['cfg']) else ''}, vectors {st['words']}, "
           f"cfg 0x{st['cfg']:05X}, pattern check {st['pattern']}")
     for i in range(8):
         print(f"  ch{i + 1}: word 0x{st['word'][i]:03X}  errors {st['errors'][i]}")
