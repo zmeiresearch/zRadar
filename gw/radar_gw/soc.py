@@ -18,7 +18,7 @@ from litex.soc.integration.soc_core import SoCMini
 from .clocking import F_GEN, BuckSync
 from .housekeeping import Housekeeping
 from .netcfg import DEFAULT_MAC, NetConfig
-from .eth_timing import pipeline_tx
+from .eth_timing import frontend_tx
 from .streamer import UDPStreamer
 
 VARIANT_CODE = {"carrier": 0, "extboard": 1}
@@ -62,7 +62,7 @@ class CRG(LiteXModule):
 
 class RadarSoC(SoCMini):
     def __init__(self, platform, sys_clk_freq=40e6, uart_baud=115_200, git_hash=0, dirty=0, sim=False, eth_phy=None, eth_ip="192.168.1.50", eth_mac=None, stream_port=5000,
-                 eth_tx_pll=False, eth_tx_pipe=False, with_adc=True):
+                 eth_tx_pll=False, eth_tx="fe", with_adc=True):
         SoCMini.__init__(self, platform, sys_clk_freq, ident=f"radar carrier gateware ({platform.variant})",
                          ident_version=not sim)
         # fixed CSR page for the housekeeping block: hk_magic is always at 0x800, so the host can recognise the bitstream
@@ -124,8 +124,10 @@ class RadarSoC(SoCMini):
             self.net = NetConfig(eth_ip, DEFAULT_MAC if eth_mac is None else eth_mac)
             self.add_etherbone(phy=self.ethphy, ip_address=self.net.ip_address, mac_address=self.net.mac_address,
                                data_width=32)
-            if eth_tx_pipe:     # register stages in LiteEth's 125 MHz transmit path (eth_timing.py, option 4)
-                pipeline_tx(self.ethcore_etherbone.mac.core)
+            if eth_tx == "fe":      # own transmit FIFO + serializer (eth_timing.py; default since 2026-12-25)
+                frontend_tx(self.ethcore_etherbone.mac.core)
+            elif eth_tx != "stock":
+                raise ValueError(f"eth_tx {eth_tx!r}: fe or stock")
             port = self.ethcore_etherbone.udp.crossbar.get_port(stream_port, dw=32)
             self.udp = UDPStreamer(port, src_port=stream_port, data=adc_source, meta=adc_meta)
             # G2: magjack LEDs (J20 on the carrier, the jack wired to P1/P2 on the i5 board): LED0 = frame received, LED1 =

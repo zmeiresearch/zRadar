@@ -58,23 +58,26 @@ that, losses are socket-buffer overflows (`RcvbufErrors` in `/proc/net/snmp`), n
 ## Clocks and timing
 - `sys` 40 MHz from the module oscillator (always running): CSRs, UART, LiteEth (32-bit datapath, 160 MB/s capacity, GbE needs
   ≥ 31.25 MHz; 50 MHz failed timing inside LiteEth's ready chain). `ref` 100 MHz from SYSCLK25 (AD9508): buck sync, receiver
-  words, decimator, capture. `dclk` 150 MHz (AFE DCLK): receiver front only. The Ethernet domain (125 MHz) margin depends
-  on placement: −6 … +16 % across builds and seeds (2026-12-06), so `build.py` reruns place-and-route with further seeds
-  when timing fails and refuses (exit 1) if none passes; the bitstream is packed only for a passing seed (a failed build
-  leaves no `.bit`). Each nextpnr run is killed after `--pnr-timeout` minutes (default 20, also `timing_sweep.py --timeout`):
-  seed 7 of a 2026-12-24 sweep livelocked in the router (8 million rip-up iterations on the last 5 arcs). Never load a
-  bitstream whose build printed FAIL.
-- Sweep 2026-12-24 (seeds 1–8, 58 % LUT, after the `ref` fixes below): stock LiteEth 7/8 seeds pass everything (`ref`
-  worst −2.6 %, Ethernet RX −0.6 … +7.7 %); before them `ref` failed 3/8 (−6.1 %). `--eth-tx-pipe` gave Ethernet
-  +2.7 … +14 % but one router livelock; stock stays the default (owner, 2026-12-24).
-- Timing study 2026-12-06 (`gw/timing_sweep.py`, 5 seeds each): nextpnr defaults best; `--eth-tx-pll` and `--eth-tx-pipe`
-  (option 4: register stages + block-RAM FIFO in LiteEth's transmit path, `eth_timing.py`) gave no consistent gain. With
-  G3/G4 (53 % LUT): stock +6.5 … +11.8 % (0/5 fail), option 4 −11.1 … +7.9 % (3/5 fail). Both flags stay opt-in. Structural
-  fix if the margin ever becomes a problem: transmit FIFO read side at 62.5 MHz (32-bit) with a gearbox into 125 MHz.
+  words, decimator, capture. `dclk` 150 MHz (AFE DCLK): receiver front only. The Ethernet domain (125 MHz, transmit and
+  receive: LiteEth's ECP5 RGMII PHY clocks both from the PHY's receive clock) was limited by LiteEth's transmit CDC
+  (FIFO read pointer -> RAM address, with the 32->8 converter's `ready` in the path; 5.8 of 8 ns routing). **Since
+  2026-12-25 the default build replaces that CDC and converter by `TxFrontEnd`** (`radar_gw/eth_timing.py`, owner's
+  option 2: own async FIFO read at the current pointer + registered serializer; `--eth-tx stock` builds LiteEth's own).
+  Seed sweep 2026-12-25 (seeds 1–8, same tree): Ethernet stock −6.8 … +0.3 % (fails 7/8), `fe` **+10.8 … +16.4 %
+  (0/8)**; the block-RAM FIFO + skid buffers of 2026-12-06 ("option 4", removed) gave +10.4 … +16.3 % but made `ref`
+  fail 5/7. Remaining build failures come from `ref` (100 MHz), 1/8 seeds with `fe` (decimator stage-2 control fan-out).
+  `build.py` still reruns place-and-route with further seeds when timing fails and refuses (exit 1) if none passes; the
+  bitstream is packed only for a passing seed (a failed build leaves no `.bit`). Each nextpnr run is killed after
+  `--pnr-timeout` minutes (default 20, also `timing_sweep.py --timeout`): seed 7 of a 2026-12-24 sweep livelocked in the
+  router (8 million rip-up iterations on the last 5 arcs). Never load a bitstream whose build printed FAIL.
+- Sweep 2026-12-24 (seeds 1–8, 58 % LUT, after the `ref` fixes below, stock LiteEth): 7/8 seeds passed everything (`ref`
+  worst −2.6 %, Ethernet −0.6 … +7.7 %); before them `ref` failed 3/8 (−6.1 %). `--eth-tx-pll` (RGMII transmit clock
+  from a PLL, opt-in) gave no consistent gain in the 2026-12-06 study (`gw/timing_sweep.py`, 5 seeds; nextpnr defaults best).
 - Gateware constructs that missed timing and their replacements (all in the code comments): 16-way priority capture ->
   registered select; Array ROMs -> block RAM; block RAM straight into a multiplier -> fabric register + the multiplier's
   own input/output registers (MULT18X18D instantiated; unused inputs left open, tied to 0 they broke routing); one shared
-  capture enable across the die -> a local counter per lane; async FIFO for 1-in-32-cycle data -> held register + toggle.
+  capture enable across the die -> a local counter per lane (2026-12-25: out of step on hardware, now one central
+  counter with a registered copy per lane); async FIFO for 1-in-32-cycle data -> held register + toggle.
   2026-12-24 (`ref` failed 3/8 seeds): receiver words straight into the pattern checker by the CSR bank and into the
   capture RAMs -> one pipeline register each; chirp end `t == period - 1` inline with the chirp/frame compares ->
   registered constants and an end flag one cycle early (`period` >= 3); one 4-bit select driving the decimator's

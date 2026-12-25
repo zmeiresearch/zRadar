@@ -74,8 +74,9 @@ def main(argv=None):
     ap.add_argument("--eth-mac", default=None, help="default board MAC, e.g. 10:e2:d5:00:00:02 (default 10:e2:d5:00:00:00; "
                     "give every board on one network its own)")
     ap.add_argument("--eth-tx-pll", action="store_true", help="RGMII transmit clock from the PLL instead of the receive clock")
-    ap.add_argument("--eth-tx-pipe", action="store_true", help="LiteEth transmit register stages + block-RAM FIFO (eth_timing.py; "
-                    "no clear gain in the 2026-12-06 study)")
+    ap.add_argument("--eth-tx", choices=("fe", "stock"), default="fe",
+                    help="LiteEth transmit CDC: fe = own FIFO + serializer (eth_timing.py, default), stock = LiteEth's own "
+                         "(fails Ethernet timing on most seeds)")
     ap.add_argument("--no-adc", action="store_true", help="without G3/G4 (AFE receiver, decimator, capture)")
     ap.add_argument("--pnr-opts", default="", help="extra nextpnr options, e.g. '--router router2 --placer sa'")
     ap.add_argument("--seed", type=int, default=1, help="first nextpnr placement seed (default %(default)s)")
@@ -96,7 +97,7 @@ def main(argv=None):
     soc = RadarSoC(platform, sys_clk_freq=a.sys_clk, uart_baud=a.baud, git_hash=git_hash, dirty=dirty,
                    eth_phy=None if a.no_eth else a.eth_phy, eth_ip=a.eth_ip,
                    eth_mac=None if a.eth_mac is None else parse_mac(a.eth_mac),
-                   eth_tx_pll=a.eth_tx_pll, eth_tx_pipe=a.eth_tx_pipe, with_adc=not a.no_adc)
+                   eth_tx_pll=a.eth_tx_pll, eth_tx=a.eth_tx, with_adc=not a.no_adc)
     out = Path(a.out).resolve() if a.out else GW / "build" / a.variant
     platform.toolchain._pnr_opts = f"--log radar_gw_pnr.log {a.pnr_opts}"     # LiteX writes no nextpnr log by default (private attr)
     builder = Builder(soc, output_dir=str(out), csr_csv=str(out / "csr.csv"), compile_software=False)
