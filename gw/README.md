@@ -151,7 +151,13 @@ and 2 = decimated (chirp records since G5, assembled into frames by `host/radarh
 ## G4: raw capture, decimator, decimated stream (`capture.py`, `decimator.py`, `adc_path.py`)
 - Raw capture: 8 ch x 4096 samples (one chirp at 25 MS/s), memory region `rawcap` at 0x40000000 (pair k at word
   k * 4096, low half = even channel); `adc_cap_ctrl` (bit 0 arm, bit 1 wait for the external trigger, G5), `adc_cap_status`.
-- Decimator: /8, 128 taps from the simulator, bit-exact with `fixedpoint.fir_decimate_fixed` (`gw/tests/test_decimator.py`);
+- Decimator: /8, 128 taps from the simulator, bit-exact with `fixedpoint.fir_decimate_fixed` (`gw/tests/test_decimator.py`;
+  **on hardware too, 2026-12-26**: raw capture vs stream, 0 mismatches; MULT18X18D needs SOURCEA/SOURCEB tied to 0, left
+  open the product was 0). Per-run gating (`adc_path.RunGate`) starts at the decimator's `run_start` (the run boundary in
+  the output stream, 5 cycles after the new run's first sample reaches stage 2), forwards nothing before the first start;
+  `adc_dbg_snap` / `adc_dbg_*` latch channel 0's multiplier inputs, product and accumulator 0 (diagnostics). The first
+  sample of a run is one of two adjacent samples depending on the start phase within the 4-cycle sample period, fixed
+  within a run (period a multiple of 4 cycles);
   polyphase accumulate form, 4 multipliers per channel at 100 MHz (32 MULT18X18D). `adc_ctrl` bit 0 start (next sample is
   n = 0; G5 drives it from the chirp timing), `adc_status` overrun / saturated / drop (latched, `adc_clear`).
 - Stream: `udp_ctrl` bit 1 = decimated source (header source 2, 4 words per 8-channel vector, header word 4 = vector

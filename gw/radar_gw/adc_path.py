@@ -9,7 +9,7 @@ Registers (prefix ``adc_``): ``ctrl`` bit0 = start (pulse: the next sample is n 
 chirp timing), ``status`` bit0 = decimator overrun (latched), bit1 = an output saturated (latched), bit2 = stream drop
 (a vector arrived while the previous one was still in the converter, latched); cleared by ``adc_clear``.
 """
-from migen import Array, Cat, ClockDomainsRenamer, If, Signal
+from migen import Array, Cat, ClockDomainsRenamer, If, Module, Signal
 from migen.genlib.cdc import MultiReg, PulseSynchronizer
 from litex.gen import LiteXModule
 from litex.soc.interconnect import stream
@@ -58,15 +58,11 @@ class ADCPath(LiteXModule, AutoCSR):
         # frame / chirp / Tx number latched at the start
         n_out = Signal(16, reset=446)
         self.specials += MultiReg(self.n_out.storage, n_out, "ref", reset=446)
-        outcnt = Signal(16)
-        first_pending = Signal()
         m_frame, m_chirp, m_tx = Signal(32), Signal(16), Signal()
-        self.sync.ref += If(start, outcnt.eq(0), first_pending.eq(1),
-                            *([m_frame.eq(timing.frame_no), m_chirp.eq(timing.chirp_no), m_tx.eq(timing.tx)]
-                              if timing is not None else [m_frame.eq(0), m_chirp.eq(0), m_tx.eq(0)]))
-        fwd = Signal()
-        self.comb += fwd.eq(dec.out_valid & ((n_out == 0) | (outcnt < n_out)))
-        self.sync.ref += If(dec.out_valid & ~start, outcnt.eq(outcnt + 1), If(fwd, first_pending.eq(0)))
+        self.sync.ref += If(start, *([m_frame.eq(timing.frame_no), m_chirp.eq(timing.chirp_no), m_tx.eq(timing.tx)]
+                                     if timing is not None else [m_frame.eq(0), m_chirp.eq(0), m_tx.eq(0)]))
+        self.gate = gate = ClockDomainsRenamer("ref")(RunGate(dec.out_valid, dec.run_start, n_out))
+        fwd, first_pending = gate.fwd, gate.first_pending
 
         # decimated vector -> sys: one output per 32 ref cycles (320 ns), so a held register + toggle is enough; an async
         # FIFO here had a 10.8 ns write-pointer path at 100 MHz (nextpnr, 2026-12-06). ref holds the 128-bit vector and
@@ -103,9 +99,60 @@ class ADCPath(LiteXModule, AutoCSR):
             If(self.clear.fields.clear, drop.eq(0)).Elif(new_vec & busy, drop.eq(1)),
         ]
 
+        # diagnostic snapshot (bring-up step 7, decimator on hardware): a write to dbg_snap latches, at the next active
+        # cycle 0 of a sample (v2, c2 = 0), channel 0's coefficient and sample at the multiplier inputs (one stage before
+        # the product), multiplier 0's product, accumulator 0 and the stage-2 control; read the dbg_ registers afterwards
+        self.dbg_snap = CSRStorage(fields=[CSRField("snap", size=1, pulse=True)])
+        self.dbg_coef_x = CSRStatus(32, description="coef (17:0), sample (29:18), bit 31 = snapshot taken")
+        self.dbg_pr = CSRStatus(32)
+        self.dbg_acc = CSRStatus(32)
+        self.dbg_ctrl = CSRStatus(16, description="p2 (2:0), q2 (6:3), c2 (8:7)")
+        self.ps_dbg = PulseSynchronizer("sys", "ref")
+        g = dec.dbg
+        armed, taken = Signal(), Signal()
+        s_cx, s_pr, s_acc, s_ctl = Signal(32), Signal(32), Signal(32), Signal(16)
+        self.comb += self.ps_dbg.i.eq(self.dbg_snap.fields.snap)
+        self.sync.ref += [
+            If(self.ps_dbg.o, armed.eq(1), taken.eq(0)).Elif(armed & g["v2"] & (g["c2"] == 0),
+                armed.eq(0), taken.eq(1),
+                s_cx.eq(Cat(g["coef"], g["x"])), s_pr.eq(g["pr"]), s_acc.eq(dec.dbg_acc),
+                s_ctl.eq(Cat(g["p2"], g["q2"], g["c2"]))),
+        ]
+        self.specials += [MultiReg(Cat(s_cx[:30], Signal(1), taken), self.dbg_coef_x.status), MultiReg(s_pr, self.dbg_pr.status),
+                          MultiReg(s_acc, self.dbg_acc.status), MultiReg(s_ctl, self.dbg_ctrl.status)]
+
         sat_l = Signal()
         self.sync.ref += If(self.ps_clear.o, sat_l.eq(0)).Elif(dec.out_valid & (Cat(*dec.sat) != 0), sat_l.eq(1))
         ov, sat = Signal(), Signal()
         self.specials += [MultiReg(dec.overrun, ov), MultiReg(sat_l, sat)]
         self.comb += [self.status.fields.overrun.eq(ov), self.status.fields.saturated.eq(sat),
                       self.status.fields.drop.eq(drop)]
+
+
+class RunGate(Module):
+    """Per-run output gating (sys = the decimator's domain): forward only the first `n_out` outputs after a `start` (0 =
+    all), and flag the first one forwarded (`first_pending` is still set when `fwd` carries it). `start` is the
+    decimator's `run_start` (the run boundary in the output stream); an output in the same cycle is the previous run's
+    last and is dropped.
+
+    `room` = (n_out == 0) | (outcnt < n_out) is registered from the value outcnt takes this cycle (0 after a start, +1
+    after an output), so `fwd` equals the unregistered form in every cycle; a change of n_out acts one cycle later. The
+    16-bit compare between out_valid and the 178 clock enables it drives was a ref critical path (nextpnr 2026-12-25)."""
+
+    def __init__(self, out_valid, start, n_out):
+        self.fwd = fwd = Signal()
+        self.first_pending = first_pending = Signal()
+        self.outcnt = outcnt = Signal(16, reset=0xFFFF)   # exhausted until the first start (else outputs before any run
+                                                          # went out unflagged: udp_desync after the stream was enabled)
+        room = Signal()
+        outcnt_n = Signal(16)
+        self.comb += [
+            If(start, outcnt_n.eq(0)).Elif(out_valid & (outcnt != 0xFFFF), outcnt_n.eq(outcnt + 1)).Else(   # saturates
+                outcnt_n.eq(outcnt)),
+            fwd.eq(out_valid & room & ~start),
+        ]
+        self.sync += [
+            room.eq((n_out == 0) | (outcnt_n < n_out)),
+            outcnt.eq(outcnt_n),
+            If(start, first_pending.eq(1)).Elif(fwd, first_pending.eq(0)),
+        ]

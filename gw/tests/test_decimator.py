@@ -80,3 +80,50 @@ def test_restart_counts_from_the_new_start():
     first = list(_ref(h, x[:n1]))
     second = list(_ref(h, x[n1:]))
     assert outs[0] == first + second
+
+
+def test_run_gate_forwards_only_the_new_run():
+    """Decimator + adc_path.RunGate on the decimator's run_start: after a restart the forwarded outputs are exactly the new
+    run's, the first one flagged, at every restart phase. Board 1, 2026-12-25: gated on the raw start, an output of the old
+    run finishing just after it was forwarded as the new run's first (the whole chirp shifted by one output)."""
+    from migen import Module, Signal
+    from radar_gw.adc_path import RunGate
+    rng = random.Random(5)
+    n2 = 8 * 12 + 127
+    for n1 in range(200, 208):                       # restart at every phase of the 8-sample output period
+        x = [rng.randint(-1500, 1500) for _ in range(n1 + n2)]
+        h = coefficients()
+        second = [int(v) for v in _ref(h, x[n1:])]
+
+        class Top(Module):
+            def __init__(self):
+                self.submodules.dec = Decimator(h, n_channels=1)
+                self.n_out = Signal(16, reset=len(second))
+                self.submodules.gate = RunGate(self.dec.out_valid, self.dec.run_start, self.n_out)
+        top = Top()
+        dec, gate = top.dec, top.gate
+        fwd = []
+
+        def tb():
+            for i, v in enumerate(x):
+                if i == n1:
+                    yield dec.start.eq(1)
+                yield dec.valid.eq(1)
+                yield dec.x[0].eq(v)
+                for k in range(4):                   # one sample per 4 cycles, as on hardware
+                    yield
+                    if k == 0:
+                        yield dec.start.eq(0)
+                        yield dec.valid.eq(0)
+                    if (yield gate.fwd):
+                        fwd.append(((yield dec.out[0]), (yield gate.first_pending)))
+            yield dec.valid.eq(0)
+            for _ in range(60):
+                yield
+                if (yield gate.fwd):
+                    fwd.append(((yield dec.out[0]), (yield gate.first_pending)))
+
+        run_simulation(top, tb())
+        got = [v for v, _ in fwd]
+        assert got == second, (n1, got[:3], second[:3])     # nothing before the run (no start yet), nothing stale
+        assert fwd[0][1] == 1 and all(f == 0 for _, f in fwd[1:]), n1

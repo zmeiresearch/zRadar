@@ -65,7 +65,24 @@ class RegMult(Module):
         self.specials += Instance("MULT18X18D",
             p_REG_INPUTA_CLK="CLK0", p_REG_INPUTB_CLK="CLK0", p_REG_OUTPUT_CLK="CLK0", p_REG_PIPELINE_CLK="NONE",
             p_REG_INPUTC_CLK="NONE", p_GSR="DISABLED", p_RESETMODE="SYNC", p_MULT_BYPASS="DISABLED",
-            i_SIGNEDA=1, i_SIGNEDB=1, i_CLK0=ClockSignal(), i_CE0=1, i_RST0=0, **ports)
+            # SOURCEA/SOURCEB = 0: operands from the A/B pins (1 = the SRIA/SRIB cascade). Left open they gave a product
+            # of 0 on hardware (board 1, 2026-12-25: inputs valid, P = 0); yosys's own mapping ties them to 0 too
+            i_SIGNEDA=1, i_SIGNEDB=1, i_SOURCEA=0, i_SOURCEB=0, i_CLK0=ClockSignal(), i_CE0=1, i_RST0=0, **ports)
+
+
+class KeepReg(Module):
+    """q <= d, one flip-flop that synthesis keeps separate from identical copies (per-channel fan-out copies).
+
+    hw=True: an ECP5 TRELLIS_FF instance with the keep attribute (yosys merges identical inferred registers, also with keep
+    on the reg; it left 4 of 4 TRELLIS_FF instances in place, 2026-12-25); CE and LSR are left unconnected (no constant
+    nets). hw=False: a plain register, for migen simulation."""
+
+    def __init__(self, d, q, hw=False):
+        if not hw:
+            self.sync += q.eq(d)
+            return
+        self.specials += Instance("TRELLIS_FF", p_GSR="DISABLED", p_CEMUX="1", p_CLKMUX="CLK", p_REGSET="RESET",
+                                  i_CLK=ClockSignal(), i_DI=d, o_Q=q, attr={"keep"})
 
 
 class Decimator(Module):
@@ -170,6 +187,17 @@ class Decimator(Module):
         fin_j = Signal(4)
         fins = []
         accs = [[None] * SLOTS for _ in range(n_channels)]
+        # Accumulator enables, decoded one stage early (from stage 1c) into registers per channel: hit_r[ch][c] = v2 &
+        # (c2 == c), load_r[ch][j] = (p2 == 0) & (q2 == j), valid in stage 2 like the decode they replace. v2/c2/p2/q2
+        # decoded at every accumulator of all channels was the ref critical path (one register fanned out over the
+        # decimator: 1.4 ns logic + ~9 ns routing, 92.3-95.5 MHz in 1 of 8 seeds, nextpnr 2026-12-25).
+        hit_r = [[Signal(name=f"hit{ch}_{c_}") for c_ in range(CYCLES)] for ch in range(n_channels)]
+        load_r = [[Signal(name=f"load{ch}_{j}") for j in range(SLOTS)] for ch in range(n_channels)]
+        for ch in range(n_channels):
+            for c_ in range(CYCLES):
+                self.submodules += KeepReg(v1c & (c1c == c_), hit_r[ch][c_], hw=hw_mult)
+            for j in range(SLOTS):
+                self.submodules += KeepReg((p1c == 0) & (q1c == j), load_r[ch][j], hw=hw_mult)
         for ch in range(n_channels):
             prods = []
             for m in range(MULS):
@@ -177,16 +205,19 @@ class Decimator(Module):
                 # inputs registered inside the multiplier (stage 1c), product registered (stage 2)
                 self.submodules += RegMult(x0b[ch], coefs[m], pr, hw=hw_mult)
                 prods.append(pr)
+                if ch == 0 and m == 0:
+                    # diagnostic taps (adc_path `dbg_` snapshot): multiplier 0 of channel 0, its inputs one stage earlier
+                    self.dbg = {"coef": coefs[0], "x": x0b[0], "pr": pr, "v2": v2, "c2": c2, "p2": p2, "q2": q2}
             for m in range(MULS):
                 for c_ in range(CYCLES):
                     j = m + MULS * c_
                     acc = Signal((ACC_BITS, True), name=f"acc{ch}_{j}")
                     accs[ch][j] = acc
-                    hit = v2 & (c2 == c_)
-                    load = (p2 == 0) & (j_start == j)
-                    self.sync += If(hit, If(load, acc.eq(prods[m])).Else(acc.eq(acc + prods[m])))
+                    if ch == 0 and j == 0:
+                        self.dbg_acc = acc
+                    self.sync += If(hit_r[ch][c_], If(load_r[ch][j], acc.eq(prods[m])).Else(acc.eq(acc + prods[m])))
                     if ch == 0:
-                        fins.append(hit & (p2 == RATIO - 1) & (j_done == j) & started[j])
+                        fins.append(v2 & (c2 == c_) & (p2 == RATIO - 1) & (j_done == j) & started[j])
         self.comb += fin_hit.eq(Cat(*fins) != 0)
         # The 16:1 read is two registered 4:1 stages (the accumulator is still for 3 cycles, it is read in the first), and
         # every channel has its own select register: one 4-bit select driving 8 x 34 x 16:1 muxes was the ref critical
@@ -214,3 +245,12 @@ class Decimator(Module):
             self.sync += If(r > hi, self.out[ch].eq(hi), self.sat[ch].eq(1)).Elif(
                 r < lo, self.out[ch].eq(lo), self.sat[ch].eq(1)).Else(self.out[ch].eq(r), self.sat[ch].eq(0))
         self.sync += self.out_valid.eq(rnd_v)
+
+        # run_start: the boundary between runs in the OUTPUT stream. The first sample of a new run reaches stage 2 in cycle t
+        # (s2); accumulators finishing in t still belong to the old run, from t + 1 only new ones can finish (started is
+        # cleared). A finish in t leaves as out_valid in t + 5 (sel_v, sel_v2, done_v, rnd_v, out_valid), so run_start =
+        # s2 delayed by 5: an out_valid in the same cycle is the old run's last, every later one is the new run's. Gating on
+        # the raw `start` counted that old output as the new run's first (board 1, 2026-12-25: a chirp shifted by one output).
+        rs = [Signal(name=f"run_start_d{k}") for k in range(5)]
+        self.sync += [rs[0].eq(s2)] + [rs[k].eq(rs[k - 1]) for k in range(1, 5)]
+        self.run_start = rs[4]
