@@ -6,8 +6,9 @@ A 4-deep FIFO in front of the decimator absorbs the +-1 ref-cycle jitter of the 
 ref cycles on average, exactly, because both clocks come from the AD9508).
 
 Registers (prefix ``adc_``): ``ctrl`` bit0 = start (pulse: the next sample is n = 0 of a new run; G5 drives it from the
-chirp timing), ``status`` bit0 = decimator overrun (latched), bit1 = an output saturated (latched), bit2 = stream drop
-(a vector arrived while the previous one was still in the converter, latched); cleared by ``adc_clear``.
+chirp timing), ``status`` bit0 = overrun (a sample vector arrived while the jitter FIFO was full, i.e. a sample was
+lost; latched), bit1 = an output saturated (latched), bit2 = stream drop (a vector arrived while the previous one was
+still in the converter, latched); all three cleared by ``adc_clear``.
 """
 from migen import Array, Cat, ClockDomainsRenamer, If, Module, Signal
 from migen.genlib.cdc import MultiReg, PulseSynchronizer
@@ -31,9 +32,8 @@ class ADCPath(LiteXModule, AutoCSR):
         d = self.deser
 
         # jitter FIFO (ref) -> decimator (ref)
-        layout = [(f"x{ch}", 12) for ch in range(8)]
-        self.jfifo = jf = ClockDomainsRenamer("ref")(stream.SyncFIFO(layout, 4))
-        self.comb += [jf.sink.valid.eq(d.valid)] + [getattr(jf.sink, f"x{ch}").eq(d.data[ch]) for ch in range(8)]
+        self.feed = jf = ClockDomainsRenamer("ref")(JitterFeed())
+        self.comb += [jf.valid.eq(d.valid)] + [jf.x[ch].eq(d.data[ch]) for ch in range(8)]
         self.dec = dec = ClockDomainsRenamer("ref")(Decimator(coefficients(), hw_mult=sim_bits is None))
         self.comb += [dec.valid.eq(jf.source.valid), jf.source.ready.eq(dec.ready)] + \
                      [dec.x[ch].eq(getattr(jf.source, f"x{ch}")) for ch in range(8)]
@@ -49,7 +49,7 @@ class ADCPath(LiteXModule, AutoCSR):
         start = Signal()
         t_start = timing.win_start_pulse if timing is not None else 0
         self.comb += [self.ps_start.i.eq(self.ctrl.fields.start), self.ps_clear.i.eq(self.clear.fields.clear),
-                      start.eq(self.ps_start.o | t_start), dec.start.eq(start)]
+                      start.eq(self.ps_start.o | t_start), dec.start.eq(start), jf.clear.eq(self.ps_clear.o)]
 
         # raw capture of the receiver words (before the decimator); triggered by the chirp start when armed with ext
         self.cap = RawCapture(d.valid, d.data, trigger=timing.chirp_start if timing is not None else None)
@@ -124,9 +124,31 @@ class ADCPath(LiteXModule, AutoCSR):
         sat_l = Signal()
         self.sync.ref += If(self.ps_clear.o, sat_l.eq(0)).Elif(dec.out_valid & (Cat(*dec.sat) != 0), sat_l.eq(1))
         ov, sat = Signal(), Signal()
-        self.specials += [MultiReg(dec.overrun, ov), MultiReg(sat_l, sat)]
+        # overrun = a lost sample (the jitter FIFO full when the receiver delivers one). Until 2026-12-26 this was the
+        # decimator's own `overrun` (valid & ~ready), which behind the FIFO also fires on the normal one-cycle wait of a
+        # sample that arrives 3 ref cycles after the previous one, and cleared only at the next run start: it read True
+        # on board 1 while every output was bit-exact and nothing was lost.
+        self.specials += [MultiReg(jf.overflow, ov), MultiReg(sat_l, sat)]
         self.comb += [self.status.fields.overrun.eq(ov), self.status.fields.saturated.eq(sat),
                       self.status.fields.drop.eq(drop)]
+
+
+class JitterFeed(Module):
+    """The receiver's sample strobe (`valid` + `x[ch]`, one vector per 4 cycles on average, +-1 cycle of crossing
+    jitter) into a 4-deep FIFO whose `source` feeds the decimator. `overflow` latches when a vector arrives while the
+    FIFO is full (that vector is lost); `clear` resets it. A waiting vector (source valid while the decimator is not
+    ready) is normal and not flagged."""
+
+    def __init__(self, n_channels=8, depth=4):
+        self.valid = Signal()
+        self.x = [Signal((12, True), name=f"jx{ch}") for ch in range(n_channels)]
+        self.clear = Signal()
+        self.overflow = Signal()
+        self.submodules.fifo = fifo = stream.SyncFIFO([(f"x{ch}", 12) for ch in range(n_channels)], depth)
+        self.source = fifo.source
+        self.comb += [fifo.sink.valid.eq(self.valid)] + [getattr(fifo.sink, f"x{ch}").eq(self.x[ch])
+                                                          for ch in range(n_channels)]
+        self.sync += If(self.clear, self.overflow.eq(0)).Elif(self.valid & ~fifo.sink.ready, self.overflow.eq(1))
 
 
 class RunGate(Module):

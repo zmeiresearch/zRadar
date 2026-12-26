@@ -88,7 +88,8 @@ class KeepReg(Module):
 class Decimator(Module):
     """sink: `valid` + `ready` (one sample vector per 4 cycles sustained; put a small FIFO in front to absorb jitter) + signed `x[ch]` (12 bit); `start` restarts the
     output count (sample 0 = first sample after start). source: `out_valid` strobe + signed `out[ch]` (16 bit) and
-    `sat[ch]` (that output saturated). `overrun` latches if a sample arrives while the previous one is in progress."""
+    `sat[ch]` (that output saturated). `overrun` latches on valid & ~ready: a lost sample only when
+    `valid` is a strobe; behind a FIFO it also fires on a normal wait (ADCPath flags FIFO overflow instead)."""
 
     def __init__(self, h, n_channels=8, hw_mult=False):
         assert len(h) == L

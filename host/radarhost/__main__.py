@@ -4,6 +4,7 @@ info | status | link | leds U0 U1 | clocks | stream-test --dst PC_IP [--rate MB/
 net [--set-ip A.B.C.D] [--set-mac xx:xx:xx:xx:xx:xx] | afe bringup [--channels 1,8] [--gain 13] | afe lanes | afe read REG | afe write REG VALUE | afe reset | afe pdn 0/1   (G3, step 6)
 """
 import argparse
+import time
 import sys
 
 from .board import Board
@@ -59,6 +60,9 @@ def main(argv=None):
     p.add_argument("--seconds", type=float, default=None, help="stop after this time (default: until Ctrl-C)")
     p.add_argument("--no-process", action="store_true", help="assemble and count frames only")
     p.add_argument("--record", help="save every assembled frame's codes to this .npz (raw, before processing)")
+    p.add_argument("--gain", type=int, default=13, help="COARSE_GAIN set on the AFE before the run (default %(default)s)")
+    p.add_argument("--keep-afe", action="store_true",
+                   help="leave the AFE as it is (default: setup() with the run's channels on, the rest powered down)")
     a = ap.parse_args(argv)
 
     if a.ip:
@@ -121,7 +125,8 @@ def _run(board, a):
         sys.path.insert(0, str(sim))
     import numpy as np
     from radarsim import RadarConfig, process_frame
-    from .frames import FrameAssembler, Receiver, run, to_radarsim
+    from .afe5801 import AFE5801
+    from .frames import BENCH_AFE_CHANNELS, FrameAssembler, Receiver, run, to_radarsim
 
     cfg = RadarConfig.bench() if a.config == "bench" else RadarConfig.default()
     chans = tuple(int(c) for c in a.channels.split(",")) if a.channels else None
@@ -140,6 +145,12 @@ def _run(board, a):
         print(line, flush=True)
 
     board.check()
+    if not a.keep_afe:
+        # the processed channels must be on: until 2026-12-26 run used whatever the last script had set up, and on board
+        # 1 it once processed channels left in an unknown state (open-input "detections" at 14.6 m)
+        on = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
+        AFE5801(board.regs).setup(coarse_gain=a.gain, channels=tuple(c - 1 for c in on))
+        print(f"AFE: channels {','.join(map(str, on))} on, COARSE_GAIN {a.gain}")
     with Receiver(a.udp_port, assembler=asm) as rx:
         board.decimated_stream(a.dst, a.udp_port, n_dec=cfg.n_dec)
         board.chirp_timing(run=True, chirps=cfg.waveform.n_chirps, period_us=cfg.waveform.t_chirp_s * 1e6,
@@ -160,8 +171,15 @@ def _run(board, a):
               f"{cfg.waveform.n_chirps * cfg.waveform.t_chirp_s * 1e3:.1f} ms)")
     print(f"board: {board.adc_status()}")
     if a.record and recorded:
+        # metadata so a recording describes itself (2026-12-26): processed AFE channels (1..8, array order), the gain
+        # run set (-1 = --keep-afe, unknown), radarsim preset, chirp period, and the bitstream's git hash / dirty flag
+        on = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
         np.savez_compressed(a.record, numbers=np.array([r[0] for r in recorded]),
-                            codes=np.stack([r[1] for r in recorded]), complete=np.stack([r[2] for r in recorded]))
+                            codes=np.stack([r[1] for r in recorded]), complete=np.stack([r[2] for r in recorded]),
+                            afe_channels=np.array(on), coarse_gain=np.array(-1 if a.keep_afe else a.gain),
+                            config=np.array(a.config), period_us=np.array(cfg.waveform.t_chirp_s * 1e6),
+                            git_hash=np.array(board.regs.read("hk_git_hash")),
+                            git_dirty=np.array(board.regs.read("hk_dirty")), saved=np.array(time.strftime("%Y-%m-%dT%H:%M:%S")))
     return 1 if (st.lost or st.incomplete or st.tx_mismatch) else 0
 
 

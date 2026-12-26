@@ -159,7 +159,8 @@ and 2 = decimated (chirp records since G5, assembled into frames by `host/radarh
   sample of a run is one of two adjacent samples depending on the start phase within the 4-cycle sample period, fixed
   within a run (period a multiple of 4 cycles);
   polyphase accumulate form, 4 multipliers per channel at 100 MHz (32 MULT18X18D). `adc_ctrl` bit 0 start (next sample is
-  n = 0; G5 drives it from the chirp timing), `adc_status` overrun / saturated / drop (latched, `adc_clear`).
+  n = 0; G5 drives it from the chirp timing), `adc_status` overrun (a sample lost: jitter FIFO full; the decimator's own valid-and-not-ready flag fired on normal
+  jitter and read True on board 1 with nothing lost, replaced 2026-12-26) / saturated / drop (latched, `adc_clear`).
 - Stream: `udp_ctrl` bit 1 = decimated source (header source 2, 4 words per 8-channel vector, header word 4 = vector
   index); `udp_level` = words waiting. Host: `adc.decimated_vectors()`.
 
@@ -180,7 +181,7 @@ and 2 = decimated (chirp records since G5, assembled into frames by `host/radarh
 
 ## G6: operation, the live stream into `radarsim` (host only, no gateware change)
 ```
-PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 run --dst <PC IP> [--frames N] [--record f.npz] [--no-process]
+PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 run --dst <PC IP> [--frames N] [--record f.npz] [--no-process] [--gain 13] [--keep-afe]
 ```
 - Prerequisites: AFE set up and aligned (step 6), LO card running (step 8). `run` starts the decimated stream
   (`Board.decimated_stream`: source 2, `udp_chirp_words` = 4 × n_dec, `adc_n_out` = n_dec, 360-word packets = 5 per chirp)
