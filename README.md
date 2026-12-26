@@ -12,8 +12,8 @@ It is an experiment: **the project is created by a single person (myself, long t
 
 ## State (26 December 2026)
 - Bench system: 1 Tx / 2 Rx on a digitiser carrier (Colorlight i9 ECP5 module on a SODIMM socket, TI AFE5801 8-channel ADC) with plug-in 95 × 65 mm LO and RF mezzanine cards.
-- **Carrier:** two boards assembled by JLCPCB, arrived 2026-12-17; bring-up of board 1 in progress ([`design/CARRIER_BRINGUP.md`](design/CARRIER_BRINGUP.md)). Power, JTAG, UART and Ethernet work, the AFE5801 runs on all 8 LVDS lanes, and the FPGA decimator matches the simulator bit for bit on the real ADC data. Board 1 boots the current gateware from flash and is driven remotely through a Linux bench host.
-- **LO and RF cards:** routed, order pending. **Mini-carrier** (bench tester for one card in isolation): layout done, to be hand-assembled.
+- **Carrier:** two boards assembled by JLCPCB, arrived 2026-12-17; bring-up of board 1 in progress ([`design/CARRIER_BRINGUP.md`](design/CARRIER_BRINGUP.md)). Power, JTAG, UART and Ethernet work, the AFE5801 runs on all 8 LVDS lanes, and the FPGA decimator matches the simulator bit for bit on the real ADC data. Board 1 boots the current gateware from flash, recovers by itself from a clock-chip reset, and is driven remotely through a Linux bench host; live frames can be recorded and replayed offline.
+- **LO and RF cards:** ordered from JLCPCB, assembled (2 LO, 3 RF). **Mini-carrier** (bench tester for one card in isolation): bare boards ordered, to be hand-assembled.
 - **Gateware (LiteX) and host software:** running on the carrier: register access over Ethernet and UART, ADC capture, decimation, UDP stream at line rate; chirp timing, LO ramp and card control are written and simulated but wait for the cards.
 - **Signal-processing simulator:** complete; it is the golden reference for the FPGA stages.
 
