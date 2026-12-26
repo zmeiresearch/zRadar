@@ -8,7 +8,7 @@ Design range for a mini drone (σ = 0.01 m², false-alarm rate 10⁻⁶): ~172 m
 
 It is an experiment: **the project is created by a single person (myself, long time SW and HW engineer) helped by AI agents (Claude Code mostly)**. One of the goals is to measure how that collaboration works on a non-trivial project. Decisions, mistakes and who caught them are recorded in [`worklog/LOG.md`](worklog/LOG.md); the current state is in [`STATUS.md`](STATUS.md). Per-session numbers (active time, prompts, tool calls, tokens) are in [`worklog/metrics.csv`](worklog/metrics.csv).
 
-**Cost so far (26 December 2026):** about €1400 in hardware and parts, and about $1000 in AI token cost if billed at the provider's published consumption rates (estimated from `worklog/metrics.csv`).
+**Cost so far (26 December 2026):** about €2200 in hardware and parts, and about $1000 in AI token cost if billed at the provider's published consumption rates (estimated from `worklog/metrics.csv`).
 
 ## State (26 December 2026)
 - Bench system: 1 Tx / 2 Rx on a digitiser carrier (Colorlight i9 ECP5 module on a SODIMM socket, TI AFE5801 8-channel ADC) with plug-in 95 × 65 mm LO and RF mezzanine cards.
