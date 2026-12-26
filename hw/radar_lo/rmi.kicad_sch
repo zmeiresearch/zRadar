@@ -7349,7 +7349,7 @@
 				(justify left)
 			)
 		)
-		(property "LCSC" "C7836"
+		(property "LCSC" "C151394"
 			(at 101.6 228.6 0)
 			(hide yes)
 			(show_name no)
@@ -9931,7 +9931,7 @@
 				(justify left)
 			)
 		)
-		(property "LCSC" "C7836"
+		(property "LCSC" "C151394"
 			(at 228.6 228.6 0)
 			(hide yes)
 			(show_name no)

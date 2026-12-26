@@ -44,6 +44,7 @@ Links were checked on 2026-12-20. `OK` means the URL was fetched from a script a
 | `_incoming/vco/V940ME24-LF.pdf` | Z-Comm V940ME24-LF VCO, rev C3 | https://zcomm.com/datasheets/VCO-datasheets/V940ME24-LF.pdf | OK |
 | `_incoming/vco/zcomm_V585ME44-LF.pdf` | Z-Comm V585ME44-LF VCO, rev B2 | https://zcomm.com/datasheets/VCO-datasheets/V585ME44-LF.pdf | OK |
 | `_incoming/vco/zcomm_V940ME03-LF.pdf` | Z-Comm V940ME03-LF VCO, rev A1 | https://zcomm.com/datasheets/VCO-datasheets/V940ME03-LF.pdf | OK |
+| `74LVC1G17_Diodes.pdf` | Diodes 74LVC1G17 Schmitt-trigger buffer (LO/RF U2, U3, LO U14 since 2026-12-26), DS35124 Rev. 8 | https://www.diodes.com/assets/Datasheets/74LVC1G17.pdf | OK (fetched 2026-12-26) |
 | `AD9272.pdf` | ADI AD9272 octal LNA/VGA/AAF/ADC, rev C | https://www.analog.com/media/en/technical-documentation/data-sheets/AD9272.pdf | UNVERIFIED (site refused automated fetch: timeout) |
 | `AD9508.pdf` | ADI AD9508 clock fanout buffer, rev G | https://www.analog.com/media/en/technical-documentation/data-sheets/AD9508.pdf | UNVERIFIED (site refused automated fetch: timeout) |
 | `AFE5801_EVM_UG_slou257b.pdf` | TI AFE5801EVM user's guide, SLOU257B | https://www.ti.com/lit/ug/slou257b/slou257b.pdf | OK |

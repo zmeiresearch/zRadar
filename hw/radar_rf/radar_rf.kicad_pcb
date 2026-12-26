@@ -7647,7 +7647,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C7836"
+		(property "LCSC" "C151394"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -15574,7 +15574,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C7836"
+		(property "LCSC" "C151394"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -16860,7 +16860,7 @@
 				)
 			)
 		)
-		(property "Value" "47n C0G"
+		(property "Value" "4n7 C0G"
 			(at 0 1.68 90)
 			(layer "F.Fab")
 			(uuid "42782b55-9a19-4a45-8120-d1e8cd95ebc6")
@@ -16905,7 +16905,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C22402129"
+		(property "LCSC" "C77063"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -33784,18 +33784,6 @@
 				(thickness 0.15)
 			)
 			(justify left bottom)
-		)
-	)
-	(gr_text "JLCJLCJLCJLC"
-		(at 43.625 72.5 270)
-		(layer "F.SilkS")
-		(uuid "75833858-b34b-4810-bc5d-f491a8a8992d")
-		(effects
-			(font
-				(size 0.8 0.8)
-				(thickness 0.15)
-			)
-			(justify bottom)
 		)
 	)
 	(gr_text "GND"
