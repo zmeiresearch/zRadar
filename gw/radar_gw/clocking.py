@@ -40,7 +40,10 @@ class BuckSync(Module, AutoCSR):
     duty_6v5      high time in % (default 50, clamped 20-80)
     phase_6v5     LM53603 rising edge after the TPS rising edge, in % of the period (default 50 = 180 degrees)
     status        bit0 = ref PLL locked, bit1 = ref clock active (monitor), bit2 = TPS sync running, bit3 = 6V5 sync running,
-                  bit4 = AD9508 reset pulse in progress
+                  bit4 = AD9508 reset pulse in progress, bit5 = ref lost since the last clear (latched: locked & active fell,
+                  e.g. an AD9508 reset, a +3V3_CLK dip or the XO stopping; a 34 ms outage is easily missed between polls)
+    ref_losses    number of ref losses since configuration (u16, saturating)
+    clear         write 1: clear status bit5
     ref_freq      generator clock measured against the module oscillator over 0.1 s, in Hz (100 MHz when SYSCLK25 is right;
                   resolution 320 Hz, accuracy that of the module oscillator)
     ad9508_reset  write N (1-65535) = pull AD9508 RESET low for N us (timed in 'sys', which keeps running)
@@ -53,7 +56,10 @@ class BuckSync(Module, AutoCSR):
         self.duty_6v5 = CSRStorage(7, reset=50)
         self.phase_6v5 = CSRStorage(7, reset=50)
         self.status = CSRStatus(fields=[CSRField(n, size=1) for n in
-                                        ("ref_locked", "ref_active", "tps_running", "v6v5_running", "ad9508_resetting")])
+                                        ("ref_locked", "ref_active", "tps_running", "v6v5_running", "ad9508_resetting",
+                                         "ref_lost")])
+        self.ref_losses = CSRStatus(16)
+        self.clear = CSRStorage(fields=[CSRField("ref_lost", size=1, pulse=True)])
         self.ref_freq = CSRStatus(32)
         self.ad9508_reset = CSRStorage(16)
 
@@ -116,6 +122,12 @@ class BuckSync(Module, AutoCSR):
         self.ref_ok = ok                              # sys: ref PLL locked and its clock active (used by the slot GPIOs)
         run_tps, run_6v5 = Signal(), Signal()
         self.sync += ok.eq(locked & active)
+        # ref loss: latched on the falling edge of ok (not at start-up, before the PLL first locks), counted
+        ok_d, lost = Signal(), Signal()
+        self.sync += [ok_d.eq(ok),
+                      If(ok_d & ~ok, lost.eq(1),
+                         If(self.ref_losses.status != 0xFFFF, self.ref_losses.status.eq(self.ref_losses.status + 1)))
+                      .Elif(self.clear.fields.ref_lost, lost.eq(0))]
         self.comb += [
             run_tps.eq(ok & self.ctrl.fields.tps),
             run_6v5.eq(ok & self.ctrl.fields.v6v5),
@@ -135,7 +147,7 @@ class BuckSync(Module, AutoCSR):
 
         self.comb += [self.status.fields.ref_locked.eq(locked), self.status.fields.ref_active.eq(active),
                       self.status.fields.tps_running.eq(run_tps), self.status.fields.v6v5_running.eq(run_6v5),
-                      self.status.fields.ad9508_resetting.eq(left != 0)]
+                      self.status.fields.ad9508_resetting.eq(left != 0), self.status.fields.ref_lost.eq(lost)]
         if pads_tps is not None:
             self.comb += pads_tps.eq(self.out_tps)
         if pads_6v5 is not None:

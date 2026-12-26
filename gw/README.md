@@ -93,8 +93,13 @@ that, losses are socket-buffer overflows (`RcvbufErrors` in `/proc/net/snmp`), n
 ## Registers (G1, `clk_` block)
 `clk_ctrl` (bit 0 TPS62913 sync, bit 1 LM53603 sync; off after configuration), `clk_duty_tps` / `clk_duty_6v5` (%, 2 % steps,
 clamped 30–70 / 20–80), `clk_phase_6v5` (%, LM53603 edge after the TPS edge, default 50), `clk_status` (ref locked, ref active,
-TPS running, 6V5 running, AD9508 reset in progress), `clk_ref_freq` (ref clock in Hz, 0.1 s gate on the module oscillator),
+TPS running, 6V5 running, AD9508 reset in progress, bit 5 **ref lost** since the last `clk_clear`: latched in sys when locked & active
+fall, 2026-12-26), `clk_ref_losses` (count since configuration), `clk_ref_freq` (ref clock in Hz, 0.1 s gate on the module oscillator),
 `clk_ad9508_reset` (write N = RESET low for N µs). SYNC_TPS falls back to high (and SYNC_6V5 to low) within ~1 µs when SYSCLK25 stops.
+After a ref loss (AD9508 reset, +3V3_CLK dip, XO stop; outputs back after ≈ 34 ms on board 1) the LVDS receiver is misaligned
+and the chirp grid restarts at frame 0: `adc.recover_clocks()` (stop, wait for the clock, re-align, AFE `setup()`, clear the
+flag); `adc.reset_clocks()` for a deliberate reset; `radarhost run` checks the flag every second and recovers by itself, the
+frame assembler takes frame 0 / chirp 0 / offset 0 after other frames as a new run (`restarts`).
 
 ## Board IP and MAC (`net_` block, `radar_gw/netcfg.py`; owner, 2026-12-24)
 Build defaults `--eth-ip` (192.168.1.50) and `--eth-mac` (10:e2:d5:00:00:00, LiteX's default: give every board on one network

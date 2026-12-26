@@ -29,7 +29,7 @@ def _edges(trace):
     return [i for i in range(1, len(trace)) if trace[i] and not trace[i - 1]]
 
 
-def _run(setup, n_ref=3000, freeze_at=None):
+def _run(setup, n_ref=3000, freeze_at=None, clear_at_end=False):
     """Sample out_tps/out_6v5 every ref cycle; returns traces and the final register values."""
     top = Top()
     bs = top.bs
@@ -46,6 +46,14 @@ def _run(setup, n_ref=3000, freeze_at=None):
         for i, n in enumerate(("ref_locked", "ref_active", "tps_running", "v6v5_running", "ad9508_resetting")):
             res["status"] |= (yield getattr(f, n)) << i
         res["freq"] = yield bs.ref_freq.status
+        res["ref_lost"] = yield f.ref_lost
+        res["ref_losses"] = yield bs.ref_losses.status
+        if clear_at_end:
+            yield bs.clear.fields.ref_lost.eq(1)
+            yield
+            yield bs.clear.fields.ref_lost.eq(0)
+            yield
+            res["ref_lost_after_clear"] = yield f.ref_lost
 
     def ref_gen():
         yield bs.ce_ref.eq(1)
@@ -120,3 +128,12 @@ def test_ad9508_reset_pulse():
     low = len(tr["rst"]) - sum(tr["rst"])
     assert abs(low * 10e-9 - 3e-6) < 0.05e-6
     assert res["status"] & 0b10000 == 0                  # finished
+
+
+def test_ref_loss_latched_and_counted():
+    """A ref stop sets the latched ref_lost bit and counts one loss; a clear resets the bit. Start-up (before the first
+    lock) is not a loss."""
+    _, res = _run(_enable(), n_ref=4000)
+    assert res["ref_lost"] == 0 and res["ref_losses"] == 0
+    _, res = _run(_enable(), n_ref=4000, freeze_at=1500, clear_at_end=True)
+    assert res["ref_lost"] == 1 and res["ref_losses"] == 1 and res["ref_lost_after_clear"] == 0

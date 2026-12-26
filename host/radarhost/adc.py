@@ -83,6 +83,34 @@ def bringup(regs, afe, channels=(0, 7), coarse_gain=13, check_reg=5, check_value
     return rep
 
 
+def recover_clocks(board, afe, channels, coarse_gain=13, timeout=1.0):
+    """Recovery after a ref loss (`board.ref_lost()`: an AD9508 reset, a +3V3_CLK dip, the XO stopping; CARRIER_BRINGUP
+    step 5, measured on board 1 2026-12-26): the ADC clock stops with it, so the LVDS receiver loses its alignment and the
+    chirp grid restarts at frame 0. Stops the chirp grid and the stream, waits for the clock, re-aligns with all lanes on,
+    sets the AFE up again with `channels` (0-based) powered, clears the latched flag. The AFE keeps its registers. The
+    caller restarts stream and chirps; frame numbers start again at 0 (FrameAssembler takes that as a new run). With
+    the LO card fitted the LMX2491 reference stopped too: re-check its lock before trusting the data."""
+    regs = board.regs
+    regs.write("tim_ctrl", 0)
+    regs.write("udp_ctrl", 0)
+    t_ref = board.wait_ref(timeout)
+    board.chirp_timing(run=False)                     # the grid stops at the end of its frame once the clock runs
+    afe.setup(coarse_gain=coarse_gain, channels=tuple(range(8)))
+    al = align(regs, afe)
+    afe.setup(coarse_gain=coarse_gain, channels=channels)
+    board.clear_ref_lost()
+    return {"ref_back_s": t_ref, "align": al}
+
+
+def reset_clocks(board, afe, channels, coarse_gain=13, us=10):
+    """A deliberate AD9508 reset done safely: stream and chirps stopped, RESET pulse, then recover_clocks()."""
+    board.chirp_timing(run=False)
+    board.regs.write("udp_ctrl", 0)
+    board.ad9508_reset(us)
+    time.sleep(0.005)
+    return recover_clocks(board, afe, channels, coarse_gain)
+
+
 def capture(regs, timeout=1.0, ext_trigger=False, chunk=16):
     """Arm the raw capture, wait for it, read 8 x 4096 samples (int16). Over UARTbone this takes minutes; use Etherbone.
     `chunk` <= 16: LiteX add_etherbone builds the core with buffer_depth = 16; a longer read record stalls LiteEth's receive

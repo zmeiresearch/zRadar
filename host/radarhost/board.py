@@ -80,8 +80,9 @@ class Board:
     # --- G1: buck sync and AD9508 reset (gw/radar_gw/clocking.py) ---------------------------------------------------
     def clocks(self):
         s = self.regs.read("clk_status")
-        names = ("ref_locked", "ref_active", "tps_running", "v6v5_running", "ad9508_resetting")
+        names = ("ref_locked", "ref_active", "tps_running", "v6v5_running", "ad9508_resetting", "ref_lost")
         d = {n: bool(s >> i & 1) for i, n in enumerate(names)}
+        d["ref_losses"] = self.regs.read("clk_ref_losses")
         d["ref_freq_hz"] = self.regs.read("clk_ref_freq")
         d.update(duty_tps=self.regs.read("clk_duty_tps"), duty_6v5=self.regs.read("clk_duty_6v5"),
                  phase_6v5=self.regs.read("clk_phase_6v5"))
@@ -99,9 +100,29 @@ class Board:
             c = (c & ~2) | (int(bool(v6v5)) << 1)
         self.regs.write("clk_ctrl", c)
 
+    def ref_lost(self):
+        """True if the ref clock (SYSCLK25, i.e. the AD9508) was lost since the last clear_ref_lost(): latched in the
+        always-running sys domain, so a short outage between two polls is not missed."""
+        return bool(self.regs.read("clk_status") >> 5 & 1)
+
+    def clear_ref_lost(self):
+        self.regs.write("clk_clear", 1)
+
+    def wait_ref(self, timeout=1.0):
+        """Wait until the ref PLL is locked and its clock active (the AD9508 outputs return ~34 ms after a reset)."""
+        import time
+        t0 = time.monotonic()
+        while (self.regs.read("clk_status") & 0b11) != 0b11:
+            if time.monotonic() - t0 > timeout:
+                raise TimeoutError("ref clock not back (SYSCLK25 / AD9508)")
+            time.sleep(0.002)
+        return time.monotonic() - t0
+
     def ad9508_reset(self, us=10):
         """Pull AD9508 RESET low for `us` microseconds. Its outputs (SYSCLK25, AFE clock, 100 MHz) stop for ~20 ms after the
-        release (datasheet p. 25); the buck sync falls back to the idle levels meanwhile and resumes by itself."""
+        release (datasheet p. 25); the buck sync falls back to the idle levels meanwhile and resumes by itself. The LVDS
+        receiver loses its alignment and a running chirp grid restarts at frame 0: use adc.reset_clocks() (stream stopped,
+        reset, recovery) unless you are testing exactly this."""
         if not 1 <= us <= 65535:
             raise ValueError("1..65535 us")
         self.regs.write("clk_ad9508_reset", int(us))

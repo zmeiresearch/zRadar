@@ -61,6 +61,18 @@ def test_repeated_packet_does_not_complete_a_frame_early():
     assert len(out) == 1 and out[0].ok and np.array_equal(out[0].codes, codes)
 
 
+def test_restarted_run_is_accepted_not_late():
+    """The chirp grid restarts at frame 0 (after a ref loss or a stop/start on one stream): a new run, not late packets.
+    The interrupted frame of the old run is handed out incomplete."""
+    a, b = _codes(seed=1), _codes(seed=2)
+    old = packetize(a, 6) + packetize(a, 7)[:5]          # frame 7 interrupted
+    new = packetize(b, 0) + packetize(b, 1)
+    asm = FrameAssembler(n_chirps=4, n_dec=446)
+    out = [f for d in old + new for f in asm.feed(d)]
+    assert [(f.number, f.ok) for f in out] == [(6, True), (7, False), (0, True), (1, True)]
+    assert np.array_equal(out[2].codes, b) and asm.stats.late == 0 and asm.stats.restarts == 1
+
+
 def test_decimated_vectors_view_matches_pairwise_unpack():
     from radarhost.adc import decimated_vectors, unpack_pairs
     from radarhost.stream import parse

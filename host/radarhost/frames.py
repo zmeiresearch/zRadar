@@ -46,6 +46,7 @@ class AssemblerStats:
     foreign: int = 0             # not format v1 or not the decimated source
     out_of_range: int = 0        # chirp / offset outside the configured frame shape
     late: int = 0                # packets for a frame already handed out
+    restarts: int = 0            # new runs seen (frame 0, chirp 0, offset 0 after other frames: grid restarted)
     frames: int = 0
     incomplete: int = 0
     tx_mismatch: int = 0         # header Tx index differs from the expected chirp parity
@@ -96,11 +97,17 @@ class FrameAssembler:
         if self.next_seq is not None and h.seq != self.next_seq:
             s.lost += (h.seq - self.next_seq) & 0xFFFFFFFF
         self.next_seq = (h.seq + 1) & 0xFFFFFFFF
+        out = []
+        if h.frame == 0 and h.chirp == 0 and h.offset == 0 and (self.done_before is not None or self.cur not in (None, 0)):
+            # the chirp grid restarted (a new run on the same stream, e.g. after a ref loss): frame numbers start again
+            if self.cur is not None:
+                out.append(self._emit())
+            self.done_before = None
+            s.restarts += 1
         if self.done_before is not None and (h.frame == self.done_before
                                              or ((h.frame - self.done_before) & 0xFFFFFFFF) > 0x7FFFFFFF):
             s.late += 1
-            return []
-        out = []
+            return out
         if self.cur is not None and h.frame != self.cur:
             out.append(self._emit())
         self.cur = h.frame

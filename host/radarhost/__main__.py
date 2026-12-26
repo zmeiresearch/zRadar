@@ -151,20 +151,46 @@ def _run(board, a):
         on = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
         AFE5801(board.regs).setup(coarse_gain=a.gain, channels=tuple(c - 1 for c in on))
         print(f"AFE: channels {','.join(map(str, on))} on, COARSE_GAIN {a.gain}")
-    with Receiver(a.udp_port, assembler=asm) as rx:
+    from . import adc
+    from .frames import RunStats
+
+    def start():
         board.decimated_stream(a.dst, a.udp_port, n_dec=cfg.n_dec)
         board.chirp_timing(run=True, chirps=cfg.waveform.n_chirps, period_us=cfg.waveform.t_chirp_s * 1e6,
                            win_start_us=cfg.waveform.t_win_start_s * 1e6)
+
+    on_rec = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
+    board.clear_ref_lost()
+    with Receiver(a.udp_port, assembler=asm) as rx:
+        start()
+        rs, recoveries, t0 = RunStats(), 0, time.monotonic()
         try:
-            rs = run(asm, rx, handle, seconds=a.seconds, frames=a.frames)
+            # in 1 s slices, checking the latched ref-loss flag in between: after an AD9508 reset / clock dropout the
+            # receiver is misaligned and the grid restarts at frame 0, so recover (re-align, AFE setup) and restart
+            while True:
+                left = None if a.seconds is None else a.seconds - (time.monotonic() - t0)
+                nf = None if a.frames is None else a.frames - rs.frames_processed
+                if (left is not None and left <= 0) or (nf is not None and nf <= 0):
+                    break
+                r1 = run(asm, rx, handle, seconds=1.0 if left is None else min(1.0, left), frames=nf)
+                rs.frames_processed += r1.frames_processed
+                rs.frames_skipped += r1.frames_skipped
+                rs.proc_s += r1.proc_s
+                if board.ref_lost():
+                    rep = adc.recover_clocks(board, AFE5801(board.regs), tuple(c - 1 for c in on_rec), a.gain)
+                    recoveries += 1
+                    print(f"ref clock lost (AD9508 outputs stopped; losses so far {board.clocks()['ref_losses']}): "
+                          f"back after {1e3 * rep['ref_back_s']:.0f} ms, re-aligned {rep['align']}, AFE channels "
+                          f"{','.join(map(str, on_rec))} at COARSE_GAIN {a.gain}; restarting", flush=True)
+                    start()
         except KeyboardInterrupt:
-            rs = None
+            pass
         finally:
             board.chirp_timing(run=False)
             board.regs.write("udp_ctrl", 0)
     st = asm.stats
-    print(f"assembler: {st}")
-    if rs:
+    print(f"assembler: {st}; ref-loss recoveries {recoveries}")
+    if rs.proc_s or rs.frames_processed:
         t = np.array(rs.proc_s) if rs.proc_s else np.zeros(1)
         print(f"processed {rs.frames_processed}, skipped {rs.frames_skipped} (processing behind), "
               f"per frame {1e3 * t.mean():.0f} ms mean / {1e3 * t.max():.0f} ms max (frame period "
