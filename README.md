@@ -17,7 +17,7 @@ It is an experiment: **the project is created by a single person (myself, long t
 
 The radar as a whole has not run yet (no LO/RF cards). Treat values marked UNVERIFIED as such.
 
-![Carrier board 1 during bring-up, Colorlight i9 module in the SODIMM socket](photos/carrier_board1.jpg)
+![The bench during carrier board 1 bring-up (bottom right), 2026-12-23](photos/bench_board1.jpg)
 
 ## Where things are
 | Path | Content |
