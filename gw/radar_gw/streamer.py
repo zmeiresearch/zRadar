@@ -13,7 +13,7 @@ a 6-word header and N payload words.
 Sources: 0 = test counter (payload = a u32 counter continuing across packets, so the host checks every word); 1 = raw
 ADC capture (not used), 2 = decimated (G4; chirp structure G5).
 """
-from migen import FSM, Cat, Constant, If, NextState, NextValue, Signal
+from migen import FSM, Cat, Constant, If, NextState, NextValue, ResetInserter, Signal
 from litex.gen import LiteXModule
 from litex.soc.interconnect import stream
 from litex.soc.interconnect.csr import AutoCSR, CSRField, CSRStatus, CSRStorage
@@ -65,11 +65,11 @@ class UDPStreamer(LiteXModule, AutoCSR):
         m_frame, m_chirp, m_tx = Signal(32), Signal(16), Signal()
         if data is not None:
             # the endpoint's own `first` control bit marks the first word of a chirp (LiteX FIFOs carry it)
-            self.fifo = fifo = stream.SyncFIFO([("data", 32)], fifo_depth, buffered=True)
+            self.fifo = fifo = ResetInserter()(stream.SyncFIFO([("data", 32)], fifo_depth, buffered=True))
             self.comb += [data.connect(fifo.sink), f_valid.eq(fifo.source.valid), f_data.eq(fifo.source.data),
                           f_first.eq(fifo.source.first), fifo.source.ready.eq(f_ready), f_level.eq(fifo.level)]
         if meta is not None:
-            self.mfifo = mf = stream.SyncFIFO([("frame", 32), ("chirp", 16), ("tx", 1)], 8)
+            self.mfifo = mf = ResetInserter()(stream.SyncFIFO([("frame", 32), ("chirp", 16), ("tx", 1)], 8))
             self.comb += [meta.connect(mf.sink), m_valid.eq(mf.source.valid), mf.source.ready.eq(m_ready),
                           m_frame.eq(mf.source.frame), m_chirp.eq(mf.source.chirp), m_tx.eq(mf.source.tx)]
         self.comb += self.level.status.eq(f_level)
@@ -80,6 +80,12 @@ class UDPStreamer(LiteXModule, AutoCSR):
         remaining = Signal(16)                         # chirp mode: words left in the current chirp
         chirp_off = Signal(16)
         cur_frame, cur_chirp, cur_tx = Signal(32), Signal(16), Signal()
+        # Chirp metadata and chirp words travel in separate FIFOs and are paired at the chirp's first word. A first word
+        # swallowed inside a chirp (a chirp cut short, e.g. the AD9508 reset stopping the ADC clock) leaves its metadata
+        # entry unpaired: `leak` counts them and the next chirp start drops that many entries first. Until 2026-12-26 they
+        # stayed, and every later chirp carried the previous chirp's frame / chirp / Tx until the bitstream was reloaded
+        # (board 1). Both FIFOs are also flushed while the streamer is disabled and idle, so every run starts clean.
+        leak = Signal(3)
 
         src = port.sink               # into the UDP core
         n = Signal(9)                 # payload words of the current packet (latched)
@@ -115,9 +121,18 @@ class UDPStreamer(LiteXModule, AutoCSR):
         ]
 
         self.fsm = fsm = FSM(reset_state="IDLE")
+        flush = Signal()
+        self.comb += flush.eq(~self.ctrl.fields.enable & fsm.ongoing("IDLE"))
+        if data is not None:
+            self.comb += fifo.reset.eq(flush)
+        if meta is not None:
+            self.comb += mf.reset.eq(flush)
         fsm.act("IDLE",
-            If(~self.ctrl.fields.enable, NextValue(vec_index, 0), NextValue(remaining, 0)),
+            If(~self.ctrl.fields.enable, NextValue(vec_index, 0), NextValue(remaining, 0), NextValue(leak, 0)),
             If(gap_cnt != 0, NextValue(gap_cnt, gap_cnt - 1))
+            .Elif(self.ctrl.fields.enable & chirp_mode & (remaining == 0) & (leak != 0),
+                # drop the metadata of chirps whose first word was swallowed (none left: nothing to drop)
+                If(m_valid, m_ready.eq(1), NextValue(leak, leak - 1)).Else(NextValue(leak, 0)))
             .Elif(self.ctrl.fields.enable & chirp_mode & (remaining == 0),
                 # between chirps: the next word must open a chirp and its metadata must be there
                 If(f_valid & f_first & m_valid,
@@ -137,7 +152,8 @@ class UDPStreamer(LiteXModule, AutoCSR):
                     If(dsel, NextValue(vec_index, vec_index + 1)),
                     If(chirp_mode,
                         NextValue(remaining, remaining - 1), NextValue(chirp_off, chirp_off + 1),
-                        If(f_first & (chirp_off != 0), NextValue(self.desync.status, self.desync.status + 1)))),
+                        If(f_first & (chirp_off != 0), NextValue(self.desync.status, self.desync.status + 1),
+                            If(leak != 7, NextValue(leak, leak + 1))))),
                 If(src.last,
                     NextValue(seq, seq + 1),
                     NextValue(self.packets.status, self.packets.status + 1),

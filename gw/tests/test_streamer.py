@@ -223,3 +223,88 @@ def test_chirp_packets_match_host_packetizer():
     asm = FrameAssembler(n_chirps=3, n_dec=5)
     frames = [f for d in got for f in asm.feed(struct.pack(f"<{len(d)}I", *d))]
     assert len(frames) == 1 and frames[0].ok and np.array_equal(frames[0].codes, codes)
+
+
+def _chirp_run(script, chirp_words=10, payload_words=4, cycles=1500):
+    """Drive the chirp-mode streamer from `script`: ("chirp", c, n_words) pushes chirp c's metadata and its first n_words
+    words (data = c << 8 | w); ("enable", 0/1) sets ctrl.enable; ("idle", n) waits n cycles. Returns (header, payload)
+    per packet and the desync count."""
+    port = _Port()
+    data = stream.Endpoint([("data", 32)])
+    meta = stream.Endpoint([("frame", 32), ("chirp", 16), ("tx", 1)])
+    dut = UDPStreamer(port, data=data, meta=meta, fifo_depth=64)
+    got, cur, end = [], [], {}
+
+    def producer():
+        yield dut.chirp_words.storage.eq(chirp_words)
+        yield dut.payload_words.storage.eq(payload_words)
+        yield dut.ctrl.fields.source.eq(1)
+        yield dut.ctrl.fields.enable.eq(1)
+        for ev in script:
+            if ev[0] == "enable":
+                yield dut.ctrl.fields.enable.eq(ev[1])
+                yield
+            elif ev[0] == "idle":
+                for _ in range(ev[1]):
+                    yield
+            else:
+                _, c, nw = ev
+                yield meta.valid.eq(1)
+                yield meta.frame.eq(3)
+                yield meta.chirp.eq(c)
+                yield meta.tx.eq(c & 1)
+                yield
+                while not (yield meta.ready):
+                    yield
+                yield meta.valid.eq(0)
+                for w in range(nw):
+                    yield data.valid.eq(1)
+                    yield data.data.eq((c << 8) | w)
+                    yield data.first.eq(w == 0)
+                    yield
+                    while not (yield data.ready):
+                        yield
+                yield data.valid.eq(0)
+
+    def consumer():
+        s = port.sink
+        yield s.ready.eq(1)
+        for _ in range(cycles):
+            yield
+            if (yield s.valid):
+                cur.append((yield s.data))
+                if (yield s.last):
+                    got.append(cur[:])
+                    cur.clear()
+        end["desync"] = yield dut.desync.status
+
+    run_simulation(fragment_for_sim(dut), [producer(), consumer()])
+    return [parse(struct.pack(f"<{len(w)}I", *w)) for w in got], end["desync"]
+
+
+def _labels_match(pkts):
+    """Every packet's header chirp / Tx equals the chirp its data came from, and the offset matches the word index."""
+    return all(h.chirp == int(p[0]) >> 8 and (h.flags & 1) == (h.chirp & 1) and 4 * h.offset == (int(p[0]) & 0xFF)
+               for h, p in pkts)
+
+
+def test_cut_chirp_does_not_shift_later_labels():
+    """A chirp cut after 3 of 10 words (the ADC clock stopping mid-chirp): the next chirp's words fill it up (desync), its
+    rest is dropped, and from the chirp after that every packet carries its own chirp's metadata again (2026-12-26: the
+    unpaired metadata entry used to stay, shifting every later label by one chirp)."""
+    pkts, desync = _chirp_run([("chirp", 0, 10), ("chirp", 1, 3), ("chirp", 2, 10), ("chirp", 3, 10), ("chirp", 4, 10)])
+    assert desync > 0
+    tail = [(h, p) for h, p in pkts if int(p[0]) >> 8 >= 3]
+    assert [(h.chirp, h.offset) for h, _ in tail] == [(c, o) for c in (3, 4) for o in (0, 1, 2)]
+    assert _labels_match(tail) and _labels_match(pkts[:3])
+
+
+def test_disable_mid_chirp_flushes_and_restarts_clean():
+    """Disabled in the middle of a chirp, the rest of that chirp pushed while disabled: after enabling again the next
+    chirps are complete and correctly labelled, with no leftover words or metadata."""
+    pkts, desync = _chirp_run([("chirp", 0, 10), ("chirp", 1, 5), ("idle", 40), ("enable", 0), ("idle", 20),
+                               ("chirp", 9, 10), ("idle", 20), ("enable", 1), ("chirp", 2, 10), ("chirp", 3, 10)])
+    after = [(h, p) for h, p in pkts if int(p[0]) >> 8 in (2, 3)]
+    assert [(h.chirp, h.offset) for h, _ in after] == [(c, o) for c in (2, 3) for o in (0, 1, 2)]
+    assert _labels_match(pkts)
+    assert not any(int(p[0]) >> 8 == 9 for _, p in pkts)                # pushed while disabled: dropped
