@@ -92,7 +92,8 @@ class TransientConfig:
     r_afe_ohm: float = 5000.0
     # AFE5801 register 7[1]: 0 = AC-coupled VGA (internal high-pass), 1 = DC-coupled
     internal_ac_bit: int = 1
-    f_internal_hz: float = 10e3         # UNVERIFIED: not given in SLOS591D
+    f_internal_hz: float = 10e3         # only for 7[1] = 0; not in SLOS591D. Board 1 (2026-12-26): the AC coupling rings at
+                                        # ~33 kHz, zeta ~0.24 (a servo loop, not this first-order model); the bench uses 1
     oversample: int = 4                 # simulation grid = oversample x ADC rate
 
     def __post_init__(self):

@@ -140,7 +140,7 @@ def _run(board, a):
         print(line, flush=True)
 
     board.check()
-    with Receiver(a.udp_port) as rx:
+    with Receiver(a.udp_port, assembler=asm) as rx:
         board.decimated_stream(a.dst, a.udp_port, n_dec=cfg.n_dec)
         board.chirp_timing(run=True, chirps=cfg.waveform.n_chirps, period_us=cfg.waveform.t_chirp_s * 1e6,
                            win_start_us=cfg.waveform.t_win_start_s * 1e6)

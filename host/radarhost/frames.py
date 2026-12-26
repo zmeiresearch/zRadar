@@ -65,6 +65,7 @@ class FrameAssembler:
     def _new(self):
         self.codes = np.zeros((N_CH, self.n_chirps, self.n_dec), dtype=np.int16)
         self.got = np.zeros((self.n_chirps, self.n_dec), dtype=bool)
+        self.filled = 0              # vectors received so far (got.all() on every packet cost ~4 us)
         self.tx = np.full(self.n_chirps, -1, dtype=np.int8)
 
     def _emit(self):
@@ -109,9 +110,11 @@ class FrameAssembler:
             s.out_of_range += 1
             return out
         self.codes[:, h.chirp, h.offset:h.offset + n] = v.T
-        self.got[h.chirp, h.offset:h.offset + n] = True
+        g = self.got[h.chirp, h.offset:h.offset + n]
+        self.filled += n - int(np.count_nonzero(g))              # a repeated packet adds nothing
+        g[:] = True
         self.tx[h.chirp] = h.flags & 1
-        if self.got.all():
+        if self.filled == self.got.size:
             out.append(self._emit())
         return out
 
@@ -152,9 +155,13 @@ def packetize(codes, frame_no, payload_words=320, n_tx=2, seq0=0):
 
 
 class Receiver:
-    """Background UDP receiver: datagrams into a queue, so the processing never blocks the socket (PROCESSING.md §3)."""
+    """Background UDP receiver, so the processing never blocks the socket (PROCESSING.md §3). With an `assembler` the
+    thread also assembles and queues only finished Frames (~20/s): on the bench host a datagram queue between two threads
+    lost 3 % of the packets at the bench rate (30k packets/s), receive + assemble in one thread none (board 1, 2026-12-26).
+    Without one it queues the datagrams (tests, other consumers)."""
 
-    def __init__(self, port=5000, bufsize=16 << 20):
+    def __init__(self, port=5000, bufsize=16 << 20, assembler=None):
+        self.asm = assembler
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, bufsize)
         self.sock.bind(("", port))
@@ -164,11 +171,17 @@ class Receiver:
         self.t = threading.Thread(target=self._run, daemon=True)
 
     def _run(self):
+        recv, put, asm = self.sock.recv, self.q.put, self.asm
         while not self._stop.is_set():
             try:
-                self.q.put(self.sock.recv(2048))
+                d = recv(2048)
             except socket.timeout:
                 continue
+            if asm is None:
+                put(d)
+            else:
+                for f in asm.feed(d):
+                    put(f)
 
     def __enter__(self):
         self.t.start()
@@ -192,12 +205,14 @@ def run(assembler, receiver, process, seconds=None, frames=None, keep_up=True):
     process only the newest and count the others as skipped. Stops after `seconds` or `frames` (processed)."""
     rs = RunStats()
     t0 = time.monotonic()
+    in_thread = getattr(receiver, "asm", None) is assembler      # the receiver thread assembles and queues Frames
+    take = (lambda x: [x]) if in_thread else assembler.feed
     while (seconds is None or time.monotonic() - t0 < seconds) and (frames is None or rs.frames_processed < frames):
         ready = []
         try:
-            ready += assembler.feed(receiver.q.get(timeout=0.2))
+            ready += take(receiver.q.get(timeout=0.2))
             for _ in range(100_000):                          # drain what is waiting (bounded)
-                ready += assembler.feed(receiver.q.get_nowait())
+                ready += take(receiver.q.get_nowait())
         except queue.Empty:
             pass
         if not ready:

@@ -49,6 +49,28 @@ def test_missing_packet_late_packet_and_tx_mismatch():
     assert len(out) == 2 and out[1].ok and asm.stats.tx_mismatch == 1 and asm.stats.incomplete == 1
 
 
+def test_repeated_packet_does_not_complete_a_frame_early():
+    codes = _codes()
+    pk = packetize(codes, 5)
+    asm = FrameAssembler(n_chirps=4, n_dec=446)
+    out = []
+    for d in pk[:-1] + pk[:3]:                          # all but the last packet, then three repeats
+        out += asm.feed(d)
+    assert out == []                                    # a count of received vectors would be complete already
+    out += asm.feed(pk[-1])
+    assert len(out) == 1 and out[0].ok and np.array_equal(out[0].codes, codes)
+
+
+def test_decimated_vectors_view_matches_pairwise_unpack():
+    from radarhost.adc import decimated_vectors, unpack_pairs
+    from radarhost.stream import parse
+    w = np.random.default_rng(3).integers(0, 2 ** 32, size=4 * 80, dtype=np.uint64).astype(np.uint32)
+    ref = unpack_pairs(w.reshape(-1, 4).T).T            # the former implementation
+    assert np.array_equal(decimated_vectors(w), ref)
+    _, payload = parse(packetize(_codes(1), 0)[0])      # straight from a datagram (read-only buffer)
+    assert decimated_vectors(payload).shape == (80, 8)
+
+
 def test_stream_into_radarsim_matches_direct_processing():
     """Simulated bench frame with the fixed FIR (16-bit codes as the gateware sends them) -> AFE ch7/ch5 of the stream ->
     packets -> assembler -> to_radarsim -> process_frame: same detections as processing the SimFrame directly."""
@@ -88,3 +110,23 @@ def test_run_loop_processes_newest_when_behind():
     seen = []
     rs = run(FrameAssembler(n_chirps=2, n_dec=8), FakeRx(), lambda f: seen.append(f.number), seconds=0.5)
     assert seen == [3] and rs.frames_processed == 1 and rs.frames_skipped == 3
+
+
+def test_receiver_thread_assembles_frames_over_loopback():
+    import socket
+    from radarhost.frames import Receiver, run
+    codes = _codes(n_chirps=4)
+    asm = FrameAssembler(n_chirps=4, n_dec=446)
+    with Receiver(0, assembler=asm) as rx:
+        port = rx.sock.getsockname()[1]
+        tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        seq = 0
+        for n in range(3):
+            for d in packetize(codes, n, seq0=seq):
+                tx.sendto(d, ("127.0.0.1", port))
+                seq += 1
+        seen = []
+        rs = run(asm, rx, lambda f: seen.append((f.number, f.ok, np.array_equal(f.codes, codes))), seconds=1.0, frames=3,
+                 keep_up=False)
+    assert seen == [(0, True, True), (1, True, True), (2, True, True)] and rs.frames_processed == 3
+    assert asm.stats.lost == 0 and asm.stats.packets == 3 * 4 * 6

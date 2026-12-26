@@ -49,6 +49,7 @@ def test_setup_gain_and_power_down():
     assert r.afe[0x9A] & 0x3F == 31 and r.afe[0x99] & 8 and r.afe[0] & 4 == 0
     assert (r.afe[1] >> 2) & 0xFF == 0b01111110 and r.afe[1] & (1 << 11)
     assert (r.afe[7] >> 2) & 3 == 0b10
+    assert r.afe[7] & 2                         # INTERNAL_AC_COUPLING = 1: DC-coupled VGA (step 7 decision)
 
 
 def test_unpack():

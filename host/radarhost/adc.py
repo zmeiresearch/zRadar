@@ -108,7 +108,8 @@ def unpack_pairs(w):
 
 
 def decimated_vectors(payload):
-    """Source-2 payload (uint32, 4 words per sample vector) -> (n, 8) int16, channels 0..7."""
-    p = np.asarray(payload, dtype=np.uint32)
-    p = p[: len(p) // 4 * 4].reshape(-1, 4)
-    return unpack_pairs(p.T).T
+    """Source-2 payload (uint32, 4 words per sample vector) -> (n, 8) int16, channels 0..7. Each word holds the even channel
+    in the low half, and the words are little-endian, so an int16 view is already in channel order: no copy (a read-only
+    view when the payload is the received datagram; the frame assembler copies it into its frame)."""
+    p = np.asarray(payload, dtype="<u4")
+    return p[: len(p) // 4 * 4].view("<i2").reshape(-1, 8)

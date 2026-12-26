@@ -50,11 +50,12 @@ class AFE5801:
     def power_down(self, on):
         self.regs.write("afe_ctrl", int(bool(on)))
 
-    def setup(self, coarse_gain=13, internal_ac_coupling=None, channels=(0, 7)):
+    def setup(self, coarse_gain=13, internal_ac_coupling=1, channels=(0, 7)):
         """Register settings of CARRIER_DESIGN_INPUT.md §5 (owner 2026-12-04): LOW_FREQUENCY_NOISE_SUPPRESSION 1[11] = 1,
         FILTER_BW 7[3:2] = 7.5 MHz, STATIC_PGA with COARSE_GAIN (13 = +8 dB sensitive, 31 = +26 dB robust; gain =
         -5 dB + value); unused channels and their LVDS powered down (1[9:2], 2[10:3]). `channels` are 0-based AFE channels
-        (ch1 = 0 ... ch8 = 7). INTERNAL_AC_COUPLING 7[1] only if given (bench decision, step 7)."""
+        (ch1 = 0 ... ch8 = 7). INTERNAL_AC_COUPLING 7[1] = 1, DC-coupled VGA (owner, 2026-12-26, step 7: with 0 the internal coupling rings at
+        ~33 kHz); `internal_ac_coupling` is the bit value, None leaves it untouched."""
         pdn = 0xFF & ~sum(1 << c for c in channels)
         self.update(1, 1 << 11 | 0xFF << 2, 1 << 11 | pdn << 2)
         self.update(2, 0xFF << 3, pdn << 3)

@@ -3,6 +3,7 @@
 Words are little-endian u32. Header: magic, version|source|header words|flags, sequence, frame, chirp|vector offset, timestamp.
 """
 import socket
+import struct
 import time
 from dataclasses import dataclass, field
 
@@ -11,6 +12,7 @@ import numpy as np
 MAGIC = 0x31524452
 HEADER_WORDS = 6
 SOURCE_TEST = 0
+_HDR = struct.Struct("<6I")
 
 
 @dataclass
@@ -27,18 +29,18 @@ class Header:
 
 def parse(datagram):
     """-> (Header, payload as np.uint32 array). Raises ValueError on a foreign or malformed packet."""
-    if len(datagram) < 4 * HEADER_WORDS or len(datagram) % 4:
-        raise ValueError(f"length {len(datagram)}")
-    w = np.frombuffer(datagram, dtype="<u4")
-    if w[0] != MAGIC:
-        swapped = int(w[0]).to_bytes(4, "little")[::-1]
+    n = len(datagram)
+    if n < 4 * HEADER_WORDS or n % 4:
+        raise ValueError(f"length {n}")
+    magic, w1, seq, frame, w4, ts = _HDR.unpack_from(datagram)       # struct: ~1 us, numpy scalars cost ~3 us per packet
+    if magic != MAGIC:
+        swapped = magic.to_bytes(4, "little")[::-1]
         hint = " (byte-swapped words: check the gateware byte order)" if int.from_bytes(swapped, "little") == MAGIC else ""
-        raise ValueError(f"magic 0x{int(w[0]):08x}{hint}")
-    hw = int(w[1]) >> 16 & 0xFF
-    h = Header(version=int(w[1]) & 0xFF, source=int(w[1]) >> 8 & 0xFF, seq=int(w[2]), frame=int(w[3]),
-               chirp=int(w[4]) & 0xFFFF, offset=int(w[4]) >> 16, timestamp=int(w[5]),
-               flags=int(w[1]) >> 24)
-    return h, w[hw:]
+        raise ValueError(f"magic 0x{magic:08x}{hint}")
+    hw = w1 >> 16 & 0xFF
+    h = Header(version=w1 & 0xFF, source=w1 >> 8 & 0xFF, seq=seq, frame=frame, chirp=w4 & 0xFFFF, offset=w4 >> 16,
+               timestamp=ts, flags=w1 >> 24)
+    return h, np.frombuffer(datagram, dtype="<u4", offset=min(4 * hw, n))
 
 
 @dataclass
