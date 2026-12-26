@@ -34,7 +34,7 @@ CONTENT_RULES = [
     ("REWORK", "embeds a vendor footprint copy", re.compile(rf'\(footprint "radar:({VFP})"')),
     ("REWORK", "e-mail address", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]*[a-z]{2,}")),
     ("REWORK", "local user path", re.compile(r"/Users/\w|/home/\w|C:[\\/]+Users", re.I)),
-    # Purchase records (order dates, amounts, receipt numbers) are publishable (owner, 2026-12-17); addresses are not.
+    # Purchase records: private by default, published case by case with the owner's OK (CLAUDE.md, owner 2026-12-26); addresses never.
     ("REWORK", "phone number or postal address", re.compile(r"\+\d{2,3}[ -]?\d{2,4}[ -]?\d{3,}|ship(ping)? to:|bill to:", re.I)),
 ]
 _deny = os.path.join(ROOT, "private", "publish_deny.txt")
