@@ -1,7 +1,9 @@
-"""Command line: python -m radarhost (--port /dev/tty.usbserial-XXXX1 | --ip 192.168.1.50) <command>
+"""Command line: python -m radarhost (--port /dev/tty.usbserial-XXXX1 | --ip 192.168.1.50 | --sim | --via URL) <command>
 
 info | status | link | leds U0 U1 | clocks | stream-test --dst PC_IP [--rate MB/s] | run --dst PC_IP [--frames N] | sync [--tps 0/1] [--v6v5 0/1] [--duty-tps %] [--duty-6v5 %] [--phase %] | ad9508-reset [us]
 net [--set-ip A.B.C.D] [--set-mac xx:xx:xx:xx:xx:xx] | afe bringup [--channels 1,8] [--gain 13] | afe lanes | afe read REG | afe write REG VALUE | afe reset | afe pdn 0/1   (G3, step 6)
+serve [--listen 0.0.0.0] [--http-port 8180]: radard, the bench service and page (design/UI_PLAN.md); --via http://HOST:8180 sends
+the other commands through a running radard instead of opening the board.
 """
 import argparse
 import time
@@ -17,8 +19,11 @@ def main(argv=None):
     link = ap.add_mutually_exclusive_group(required=True)
     link.add_argument("--port", help="serial port of the FT2232H channel B (macOS: the ...1 of the pair): UARTbone")
     link.add_argument("--ip", help="board IP address (default build 192.168.1.50): Etherbone over UDP 1234")
+    link.add_argument("--sim", action="store_true", help="simulated carrier (radarhost/simboard.py), no hardware")
+    link.add_argument("--via", metavar="URL", help="through a running radard, e.g. http://balha:8180")
     ap.add_argument("--baud", type=int, default=115_200)
-    ap.add_argument("--csr", default=str(DEFAULT_CSR), help="csr.csv of the loaded bitstream (default %(default)s)")
+    ap.add_argument("--csr", default=None, help=f"csr.csv of the loaded bitstream (default {DEFAULT_CSR}; with --sim the "
+                                                 "simulator's own map)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info")
     sub.add_parser("status")
@@ -63,14 +68,41 @@ def main(argv=None):
     p.add_argument("--gain", type=int, default=13, help="COARSE_GAIN set on the AFE before the run (default %(default)s)")
     p.add_argument("--keep-afe", action="store_true",
                    help="leave the AFE as it is (default: setup() with the run's channels on, the rest powered down)")
+    p = sub.add_parser("serve", help="radard: bench service + page (design/UI_PLAN.md); open on the LAN, no authentication")
+    p.add_argument("--listen", default="0.0.0.0", help="address to bind (default %(default)s: the whole LAN)")
+    p.add_argument("--http-port", type=int, default=None, help="HTTP port (default 8180)")
+    p.add_argument("--poll", type=float, default=1.0, help="state poll period in s (default %(default)s)")
     a = ap.parse_args(argv)
 
-    if a.ip:
-        from .etherbone import Etherbone
-        transport = Etherbone(a.ip)
+    if a.via:
+        if a.cmd == "serve":
+            ap.error("serve needs a board connection (--port, --ip or --sim), not --via")
+        from .remote import run_cli
+        return run_cli(a)
+    if not a.sim and a.cmd != "serve":
+        from .server.lock import holder
+        h = holder()
+        if h is not None:
+            print(f"warning: radard (pid {h['pid']}, {h['target']}) owns the board; use --via {h['url']} or stop it",
+                  file=sys.stderr)
+    if a.sim:
+        from .simboard import SIM_CSR, SimTransport
+        csr = a.csr or SIM_CSR
+        transport, desc = SimTransport(csr), "simulated carrier"
     else:
-        transport = UartBone(a.port, a.baud)
-    board = Board(Regs(transport, a.csr))
+        csr = a.csr or DEFAULT_CSR
+        if a.ip:
+            from .etherbone import Etherbone
+            transport, desc = Etherbone(a.ip), f"Etherbone {a.ip}"
+        else:
+            transport, desc = UartBone(a.port, a.baud), f"UARTbone {a.port}"
+    regs = Regs(transport, csr)
+    if a.cmd == "serve":
+        from .server import DEFAULT_PORT, serve
+        from .server.device import CarrierDevice
+        return serve(CarrierDevice(regs, desc), host=a.listen, port=a.http_port or DEFAULT_PORT, poll_s=a.poll, target=desc,
+                     use_lock=not a.sim)
+    board = Board(regs)
     if a.cmd == "info":
         print(board.info())
     elif a.cmd == "status":

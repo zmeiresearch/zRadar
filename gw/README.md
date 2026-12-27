@@ -1,6 +1,6 @@
 # Carrier gateware (LiteX/Migen)
 
-Plan, phases and decisions: `design/GATEWARE_HOST_PLAN.md`. Host side: `host/radarhost` (same repository, imports the build's `csr.csv`).
+Plan, phases and decisions: `design/GATEWARE_HOST_PLAN.md`. Host side: `host/radarhost` (same repository, imports the build's `csr.csv`). Host package, CLI connection options and the bench service radard: `host/README.md`.
 
 ## Set-up (once per machine)
 - FPGA tools: OSS CAD Suite in `~/opt/oss-cad-suite` (or set `$OSS_CAD_SUITE`), deliberately not on PATH; `build.py` adds it for its

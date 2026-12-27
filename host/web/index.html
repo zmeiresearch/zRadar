@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- zRadar bench page (design/UI_PLAN.md phase U1). Plain JS, no build: served by radard, later also by the mini-carrier's
+     ESP32. Talks only to the radard API (host/README.md). SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zRadar bench</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>zRadar bench</h1>
+  <span id="conn" class="st st-off">○ connecting</span>
+  <span id="kind" class="muted"></span>
+  <span id="sim" class="badge" hidden>SIMULATED</span>
+  <span class="spacer"></span>
+  <span id="age" class="muted"></span>
+  <button id="theme" class="small" title="light / dark">Theme</button>
+</header>
+<div id="linkerr" class="banner" hidden></div>
+
+<main>
+  <section class="card" id="p-carrier">
+    <h2>Carrier</h2>
+    <dl id="carrier"></dl>
+    <div class="actions">
+      <button data-led="usr0">LED USR0</button>
+      <button data-led="usr1">LED USR1</button>
+      <button data-cmd="board.link_test">Link test</button>
+    </div>
+  </section>
+
+  <section class="card" id="p-clocks">
+    <h2>Clocks</h2>
+    <dl id="clocks"></dl>
+    <div class="actions">
+      <button id="sync-tps">Sync TPS</button>
+      <button id="sync-6v5">Sync 6V5</button>
+      <button data-cmd="clock.clear_ref_lost">Clear ref-loss flag</button>
+    </div>
+    <div class="actions">
+      <label><input type="checkbox" id="ad-recover" checked> recover</label>
+      <button id="ad-reset" class="danger">AD9508 reset</button>
+    </div>
+  </section>
+
+  <section class="card" id="p-afe">
+    <h2>AFE5801 / LVDS</h2>
+    <dl id="afe"></dl>
+    <table class="lanes" id="lanes"></table>
+    <div class="actions">
+      <label>channels <input id="afe-ch" value="7,5" size="8"></label>
+      <label>gain <input id="afe-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
+    </div>
+    <div class="actions">
+      <button id="afe-bringup" class="danger">Bring-up</button>
+      <button id="afe-setup">Setup</button>
+      <button data-cmd="afe.align">Align</button>
+      <button data-cmd="afe.reset" class="danger">Reset</button>
+      <button id="afe-pdn-on">PDN on</button>
+      <button id="afe-pdn-off">PDN off</button>
+    </div>
+  </section>
+
+  <section class="card" id="p-run">
+    <h2>Chirps &amp; stream</h2>
+    <dl id="run"></dl>
+    <p class="muted small">Run / record controls follow in U2.</p>
+  </section>
+
+  <div id="slots" class="slots"></div>
+
+  <section class="card wide" id="p-log">
+    <h2>Event log</h2>
+    <table class="log"><thead><tr><th>time</th><th>client</th><th>command</th><th>arguments</th><th>result</th><th>ms</th></tr></thead>
+      <tbody id="log"></tbody></table>
+  </section>
+
+  <section class="card wide" id="p-console">
+    <h2>Command console</h2>
+    <div class="actions">
+      <select id="c-name"></select>
+      <span id="c-doc" class="muted"></span>
+    </div>
+    <form id="c-form" class="cform"></form>
+    <div class="actions"><button id="c-send">Send</button><a href="docs" target="_blank" class="muted">API docs</a></div>
+    <pre id="c-out"></pre>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

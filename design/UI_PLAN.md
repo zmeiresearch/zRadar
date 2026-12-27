@@ -131,5 +131,15 @@ processor and the displays.
 | U4 | mini-carrier: protocol document, ESP32 firmware, `radard` adapter, standalone page subset | mini-carrier assembled |
 | U5 | operator: PPI from detections, tracker in `sim/`, tracks on the PPI, map overlay | LO/RF cards on the bench |
 
+## Status
+- **U0 done on the simulator (2026-12-27, balha; board 1 off):** `radarhost ... serve` (FastAPI, port 8180 because 8080 is taken
+  on balha), state tree, 20 commands, `/api`, `/docs`, `/ws`, lock file, CLI `--via`; simulated carrier `--sim`
+  (`radarhost/simboard.py`). API and messages in `host/README.md`. Tests: `host/tests/test_server.py`. **Not yet run on
+  hardware.**
+- **U1 done on the simulator (2026-12-27):** bench page `host/web/` (plain JS, no third-party files): carrier, clocks, AFE/LVDS
+  lanes, chirps/stream counters, one card per slot (ID, temperature, profile, GPIO with source; buttons only on register-driven
+  outputs), event log, and a command console that builds a form for any command from its JSON schema. Status shown as icon +
+  label (colour second), light/dark theme, disruptive commands ask first. Panels and buttons follow the capability list.
+
 ## 8. Open points (owner)
 None for U0–U3.

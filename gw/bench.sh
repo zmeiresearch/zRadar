@@ -2,7 +2,7 @@
 # Remote bench host: build on this machine, load and test the carrier through a Linux PC that has the carrier's USB
 # (FT2232H: JTAG on channel A, UARTbone on channel B) and a wired Ethernet link to the board (gw/README.md, "Remote bench").
 #
-#   gw/bench.sh setup               once: venv on the bench host (numpy, scipy, pyserial, LiteX as pinned in gw/requirements.txt)
+#   gw/bench.sh setup               once: venv on the bench host (host/ + sim/ requirements, LiteX as pinned in gw/requirements.txt)
 #   gw/bench.sh sync                copy host/, sim/ and the variant's bitstream + csr.csv to the bench host
 #   gw/bench.sh load                sync, then load the bitstream into SRAM over JTAG (volatile; power cycle = flash image)
 #   gw/bench.sh rh ARGS...          radarhost on the bench host, e.g.  rh --ip 192.168.1.50 info   /  rh uart link
@@ -42,7 +42,7 @@ cmd=${1:-}; shift || true
 case "$cmd" in
     setup)
         ssh "$HOST" "mkdir -p $DIR"; sync
-        remote "python3 -m venv .venv && .venv/bin/pip -q install -U pip && .venv/bin/pip -q install pyserial -r sim/requirements.txt \
+        remote "python3 -m venv .venv && .venv/bin/pip -q install -U pip && .venv/bin/pip -q install -r host/requirements.txt -r sim/requirements.txt \
                 && .venv/bin/pip -q install \"\$(grep -i '^litex @' gw/requirements.txt)\" && $OCS/bin/openFPGALoader --Version" ;;
     sync)  sync ;;
     load)  sync; remote "$OCS/bin/openFPGALoader -c ft2232 gw/build/$VARIANT/gateware/radar_gw.bit" ;;
