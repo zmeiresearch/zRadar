@@ -129,3 +129,15 @@ def test_example_06_smoke(tmp_path):
     spec.loader.exec_module(mod)
     mod.main(["--out", str(tmp_path), "--quick", "--workers", "1", "--levels", "10:20:10"])
     assert (tmp_path / "pd_vs_snr.png").exists() and (tmp_path / "detection_loss.json").exists()
+
+
+@pytest.mark.parametrize("value", [0.0, 37 / 2 ** 15])
+def test_constant_input_does_not_crash(value):
+    # bench host: powered-down AFE channels deliver a constant code (log10(-0.0) in process_frame before 2026-12-27).
+    # What is left after clutter removal is floating-point residue, not noise, so CFAR hits on it carry no meaning;
+    # the frame must still process and every reported SNR must be finite.
+    from radarsim import RadarConfig
+    cfg = RadarConfig.bench()
+    fr = np.full((cfg.array.n_rx, cfg.waveform.n_chirps, cfg.n_dec), value)
+    dets = process_frame(fr, cfg).detections
+    assert all(np.isfinite(d.snr_nci_db) for d in dets)

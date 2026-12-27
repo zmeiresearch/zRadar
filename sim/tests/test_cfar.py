@@ -100,3 +100,15 @@ def test_untested_neighbours_do_not_discard_detections():
     assert mask[66, 128] and mask[40, 10] and not mask[65, 128] and not mask[40, 9]
     assert group_peaks(mask, power) == []            # the raw map's maximum wins and both targets vanish
     assert sorted(group_peaks(mask, power, tested=~np.isnan(noise))) == [(40, 10), (66, 128)]
+
+
+def test_zero_training_power_not_tested():
+    # the training sums are differences of running box sums: after a strong cell, an all-zero neighbourhood can come out
+    # slightly negative, and a zero-power cell then "exceeded" its threshold (crashed log10 in process_frame)
+    cfg = _cfg(pfa=1e-3, clutter="none")
+    power = np.zeros((cfg.n_dop, 256))
+    power[60, 50] = 1e12
+    power[60, 51:53] = 1e-3
+    mask, noise = cfar_2d(power, cfg)
+    assert set(zip(*np.nonzero(mask))) <= {(60, 50), (60, 51), (60, 52)}
+    assert np.all(np.isnan(noise) | (noise > 0))

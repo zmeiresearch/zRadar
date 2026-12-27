@@ -201,6 +201,12 @@ PYTHONPATH=host .venv/bin/python -m radarhost --ip 192.168.1.50 run --dst <PC IP
   skipped. `--record` keeps the raw codes in memory (1.8 MB per frame) and saves them at the end, for short runs.
 - Cost on mbp14: assembly about 10 ms and bench processing about 8 ms per frame (21 ms for 8 Rx × 2 Tx), against a 51.2 ms
   frame period.
+- Load test without a board: `python3 host/tools/load_test.py [--speeds 1 2 4] [--seconds 20] [--process-only | --no-process]`
+  sends bench-format packets over loopback at multiples of the bench chirp rate into the real receiver, assembler and
+  (optionally) radarsim, and prints loss, processing time and the receiver's CPU share.
+- Bench host: Linux caps the socket buffer at `net.core.rmem_max` (4 MB on balha, ≈ 100 ms of the bench stream). The 9 h
+  soak (2026-12-27) lost packets only when a scheduled job (apt) stalled the receiver for longer; on a new bench host raise
+  `rmem_max` (e.g. 32 MB) and keep scheduled jobs out of long runs.
 - Tests: `gw/tests/test_streamer.py` (gateware packets equal the host's reference `packetize`, rebuilt by the assembler),
   `host/tests/test_g6_frames.py` (loss / late / Tx-flag handling; a simulated bench frame through packets and assembler
   gives the same detections as processing it directly).

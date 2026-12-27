@@ -53,7 +53,8 @@ def cfar_2d(power, cfg, exclude_doppler_bins=None, dof=None):
     """2-D CA-CFAR on the NCI map -> (detection mask, per-cell mean training power).
 
     Guard / training half-sizes are ``cfar_guard`` / ``cfar_train`` as (range, Doppler). The Doppler axis wraps,
-    the range axis does not: cells without a full training window are not tested. Notched Doppler rows (default:
+    the range axis does not: cells without a full training window, and cells whose training power is zero, are not
+    tested. Notched Doppler rows (default:
     ``notched_rows(cfg)``) are left out of the training averages and are not tested; the training count N of each
     cell is its actual count, and the threshold factor follows it.
     """
@@ -67,13 +68,15 @@ def cfar_2d(power, cfg, exclude_doppler_bins=None, dof=None):
     allowed[list(rows), :] = 0.0
     full = (g_d + t_d, g_r + t_r)
     guard = (g_d, g_r)
-    train_sum = _box_sum(power * allowed, *full) - _box_sum(power * allowed, *guard)
+    # the difference of two box sums can round to a tiny negative value where the power is (nearly) zero
+    train_sum = np.maximum(_box_sum(power * allowed, *full) - _box_sum(power * allowed, *guard), 0.0)
     count = np.rint(_box_sum(allowed, *full) - _box_sum(allowed, *guard)).astype(int)
 
     valid = np.zeros(power.shape, dtype=bool)
     valid[:, g_r + t_r: power.shape[1] - (g_r + t_r)] = True
     valid &= allowed > 0
     valid &= count > 0
+    valid &= train_sum > 0          # no training power (e.g. a constant input after clutter removal): no threshold, not tested
     if p.min_range_m is not None or p.max_range_m is not None:
         r = range_axis_m(cfg)
         ok = np.ones(len(r), dtype=bool)

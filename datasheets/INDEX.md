@@ -2,7 +2,7 @@
 
 The vendor datasheets, drawings and catalogs cited by this project as `datasheets/<file>` (or `${KIPRJMOD}/../../private/datasheets/<file>` in KiCad Datasheet fields) are not redistributed here: their licences do not allow it. They are kept in the project's private checkout. This table maps each cited filename to the document it is and to an official download.
 
-Links were checked on 2026-12-20. `OK` means the URL was fetched from a script and the document's first page names the same part (in most cases the file is byte-identical to the local copy). Where the Part column gives a revision, it is the one held locally; the vendor link may serve a newer revision. `UNVERIFIED` means the vendor site refused or stalled the automated fetch, so the URL follows the vendor's documented pattern but was not opened. `–` means no official link was found.
+Links were checked on 2026-12-20 (the UNVERIFIED ones retried 2026-12-27: still refused). `OK` means the URL was fetched from a script and the document's first page names the same part (in most cases the file is byte-identical to the local copy). Where the Part column gives a revision, it is the one held locally; the vendor link may serve a newer revision. `UNVERIFIED` means the vendor site refused or stalled the automated fetch, so the URL follows the vendor's documented pattern but was not opened. `–` means no official link was found.
 
 | File | Part / document | Link | Checked |
 |---|---|---|---|
