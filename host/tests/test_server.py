@@ -111,3 +111,62 @@ def test_lock_file(tmp_path):
     lock.acquire("http://x:8180", "sim", p)
     lock.release(p)
     assert not p.exists()
+
+
+# --- U2: live run, recording and replay through radard (simulated stream over UDP loopback, ~2 frames/s) -------------
+def _free_udp_port():
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def _wait(cond, timeout=20.0):
+    import time
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        v = cond()
+        if v:
+            return v
+        time.sleep(0.1)
+    raise AssertionError("timed out")
+
+
+@pytest.fixture
+def run_client(tmp_path):
+    dev = CarrierDevice(_regs(), "simulated carrier", rec_dir=tmp_path)
+    dev.connect()
+    with TestClient(create_app(dev, poll_s=0.2)) as c:
+        yield c
+        c.post("/api/run/stop", json={})
+        c.post("/api/replay/stop", json={})
+
+
+def test_live_run_record_and_replay(run_client):
+    c = run_client
+    r = c.post("/api/run/start", json={"udp_port": _free_udp_port()})
+    assert r.status_code == 200 and r.json()["result"]["dst"] == "127.0.0.1"
+    assert c.post("/api/replay/start", json={"name": "x"}).status_code == 409            # busy
+    st = _wait(lambda: (s := c.get("/api/state").json()["run"])["frames_processed"] >= 2 and s)
+    assert st["mode"] == "live" and st["assembler"]["lost"] == 0 and st["last"]["ok"]
+    ranges = sorted(d["range_m"] for d in st["last"]["detections"])
+    assert ranges and 20 < ranges[0] < 32                                                 # the walker at 22-28 m
+    assert c.post("/api/record/start", json={"name": "t1", "max_frames": 2}).status_code == 200
+    _wait(lambda: c.get("/api/state").json()["run"]["saved"])
+    r = c.post("/api/run/stop", json={})
+    assert r.status_code == 200 and r.json()["result"]["saved"].endswith("t1.npz")
+    _wait(lambda: c.get("/api/state").json()["run"]["mode"] is None, 3.0)     # /api/state is the poller's latest snapshot
+    assert [x["name"] for x in c.post("/api/record/list", json={}).json()["result"]] == ["t1"]
+    r = c.post("/api/replay/start", json={"name": "t1", "speed": 0, "loop": False})
+    assert r.status_code == 200 and r.json()["result"]["frames"] == 2
+    st = _wait(lambda: (s := c.get("/api/state").json()["run"])["mode"] is None and s["frames_processed"] == 2 and s)
+    assert sorted(d["range_m"] for d in st["last"]["detections"])[0] < 32
+
+
+def test_record_needs_live_run_and_safe_names(run_client):
+    c = run_client
+    assert c.post("/api/record/start", json={}).status_code == 409
+    r = c.post("/api/replay/start", json={"name": "../etc/passwd"})
+    assert r.status_code == 422 and "letters" in r.json()["error"]

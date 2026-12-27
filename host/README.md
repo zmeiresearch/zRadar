@@ -22,14 +22,15 @@ PYTHONPATH=host .venv/bin/python -m radarhost --via http://balha:8180 afe bringu
 - Listens on all interfaces, port 8180 (`--listen`, `--http-port`; 8080 is taken on balha). **No authentication** (owner,
   2026-12-27): bench LAN only, never forward the port.
 - **One owner:** while radard runs on real hardware it holds a lock file (`$RADARD_LOCK`, default `<tmp>/radard-<uid>.lock`).
-  The direct CLI prints a warning when it finds one; use `--via`. `run` and `stream-test` do not go through radard yet (U2).
+  The direct CLI prints a warning when it finds one; use `--via`. `run --via` starts the run in radard and prints the newest
+  frame once a second; `stream-test` does not go through radard.
 - `http://<host>:8180/docs`: every command with its arguments, executable from the browser.
 
 ### API (shared with the mini-carrier's ESP32, `design/UI_PLAN.md` §3)
 | Route | Content |
 |---|---|
 | `GET /api/info` | `kind` (`carrier`), `transport`, `board` (identity, IP/MAC), `slots`, `commands` (name, doc, `confirm`, JSON schema of the arguments) |
-| `GET /api/state` | state tree, polled every second: `link`, `board`, `clocks`, `timing`, `adc`, `afe` (`config`, `lanes`), `slots.<n>` (`present`, `pgood`, `gpio_in/out/oe`, `gpio_src` per pin, `id`, `profile`, `temp_c`) |
+| `GET /api/state` | state tree, polled every second: `link`, `board`, `clocks`, `timing`, `adc`, `afe` (`config`, `lanes`), `slots.<n>` (`present`, `pgood`, `gpio_in/out/oe`, `gpio_src` per pin, `id`, `profile`, `temp_c`), `run` (`mode` live/replay/null, `settings`, rates, `assembler` counters, `rcvbuf_errors` since the start, processing ms, `recoveries`, `last` frame with up to 32 `detections`, `recording`, `saved`) |
 | `GET /api/events` | last 200 commands: `seq`, `time`, `cmd`, `args`, `client`, `ok`, `result` / `error`, `ms` |
 | `POST /api/<group>/<cmd>` | one route per command, JSON body; `{"ok": true, "result": ...}`; errors `{"ok": false, "error"}` with 409 (refused: act on the message), 422 (bad arguments), 503 (link timeout), 500 |
 | `GET /ws` | WebSocket, JSON text frames, see below |
@@ -45,3 +46,12 @@ Commands (U0): `board.leds`, `board.link_test`, `clock.sync`, `clock.ad9508_rese
 `slot.profile` (board type from the EEPROM by default), `slot.release`, `slot.reset` (soft: release, profile reload; the
 carrier cannot switch slot supplies; `reprogram` restarts an LO card's LMX2491), `slot.gpio`, `lo.start`, `reg.read`,
 `reg.write`. Commands marked `confirm` are disruptive: the page asks first.
+
+### Runs, recordings, replay (U2)
+`run.start` (dst defaults to the local address on the route to the board; AFE set up unless `keep_afe`), `run.stop`,
+`record.start` (`max_frames`, default 100: frames are held in memory, 1.83 MB each for the bench preset), `record.stop`,
+`record.list`, `replay.start` (`speed` × the recorded rate, 0 = as fast as processing allows; `loop`), `replay.stop`. One live
+run or replay at a time. Live run and replay share `radarhost/runner.py` with `radarhost run`, so the ref-loss recovery and the
+recording format are the same; recordings go to `serve --rec-dir` (default `recordings/`, git-ignored) and replay offline
+with `radarhost replay FILE`. With `--sim` the simulated board streams real UDP packets (drone loop 25–160 m, walker at
+≈ 25 m, ≈ 2 frames/s).

@@ -4,10 +4,16 @@ answers from the csr.csv register map, so radard, the CLI and the bench page run
 Plausible, not exact: it models what the host code reads back (identity, clock status and the AD9508 reset with its
 latched ref loss, LVDS alignment with LSB first and a word offset that changes at every clock restart as on board 1,
 AFE5801 SPI with register read-out, slot status, ID EEPROM and TMP117 behind the bit-banged I2C, LMX2491 lock on CE).
-Everything else is plain memory. The register map comes from `data/sim_csr.csv`, a copy of the carrier build's csr.csv
+With the decimated stream and the chirp grid on, a thread
+sends simulated bench frames (radarsim, fixed FIR, AFE ch7/ch5 = J1/J2) as UDP packets in the streamer's format to the
+programmed destination: a drone on a slow loop (25-160 m, +-45 deg) and a walker, about 2 frames/s (frame generation
+takes ~0.4 s in Python; the real grid makes 19.5 frames/s). Everything else is plain memory. The register map comes from `data/sim_csr.csv`, a copy of the carrier build's csr.csv
 (489af39, 2026-12-26); refresh it when the gateware register map changes.
 """
+import math
 import random
+import socket
+import threading
 import time
 from pathlib import Path
 
@@ -149,6 +155,8 @@ class SimTransport:
         self.afe, self.afe_miso = {}, 0
         self.reset_until, self.ref_lost, self.ref_losses = 0.0, False, 0
         self.true_offset = self.rng.randrange(12)
+        self._stream = None
+        self.sim_frame, self.sim_seq, self.grid_epoch = 0, 0, 0
         for name, v in (("hk_magic", MAGIC), ("hk_api", API_VERSION), ("hk_git_hash", 0x489AF39), ("hk_variant", 0),
                         ("hk_status", 0b10), ("clk_ctrl", 0b11), ("clk_duty_tps", 50), ("clk_duty_6v5", 50),
                         ("adc_deser_cfg", 0), ("net_active_ip", 0xC0A80132), ("net_active_mac", 0x10E2D5000001)):
@@ -219,6 +227,10 @@ class SimTransport:
             return self.afe_miso
         if name == "tim_status":
             return self._get("tim_ctrl") & 1
+        if name == "tim_frame":
+            return self.sim_frame
+        if name == "udp_packets":
+            return self.sim_seq
         if name.startswith("slot"):
             n, reg = int(name[4]), name[6:]
             s = self.slots.get(n)
@@ -249,7 +261,68 @@ class SimTransport:
                 self.afe_miso = self.afe.get(addr, 0)
             else:
                 self.afe[addr], self.afe_miso = data, 0
+        elif name == "tim_ctrl":
+            if v & 1:
+                self.sim_frame, self.grid_epoch = 0, self.grid_epoch + 1          # the grid restarts at frame 0
+            self._ensure_stream()
+        elif name == "udp_ctrl":
+            self._ensure_stream()
         elif name.startswith("slot") and name.endswith("_i2c_w"):
             s = self.slots.get(int(name[4]))
             if s is not None:
                 s.i2c.write(v)
+
+    # --- simulated decimated stream ---------------------------------------------------------------------------------
+    def _streaming(self):
+        return self._get("udp_ctrl") == 0b11 and self._get("tim_ctrl") & 1 and not self._resetting()
+
+    def _ensure_stream(self):
+        if self._stream is None and self._streaming():
+            self._stream = threading.Thread(target=self._stream_loop, daemon=True, name="sim-stream")
+            self._stream.start()
+
+    def _scene(self, t, rs):
+        a = 2 * math.pi * t / 60.0                                     # one loop per minute
+        rng_m, az = 92.5 + 67.5 * math.sin(a), 45.0 * math.sin(2 * a)
+        v = 67.5 * math.cos(a) * 2 * math.pi / 60.0
+        walker = 25.0 + 3.0 * math.sin(2 * math.pi * t / 30.0)
+        return rs.Scene(targets=(rs.Target(range_m=rng_m, az_deg=az, velocity_mps=v, rcs_m2=0.05),
+                                 rs.Target(range_m=walker, az_deg=-20.0, velocity_mps=0.6 * math.cos(2 * math.pi * t / 30.0),
+                                           rcs_m2=0.5)),
+                        noise=True, seed=self.rng.randrange(1 << 30))
+
+    def _stream_loop(self):
+        import dataclasses
+
+        import numpy as np
+
+        from .frames import packetize
+        from .runner import radarsim
+        rs = radarsim()
+        base = rs.RadarConfig.bench()
+        cfg = dataclasses.replace(base, fixed=dataclasses.replace(base.fixed, fir=True))
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        t0 = time.monotonic()
+        while True:
+            if not self._streaming():
+                time.sleep(0.05)
+                continue
+            epoch = self.grid_epoch
+            fr = rs.simulate_frame(self._scene(time.monotonic() - t0, rs), cfg)
+            codes = np.zeros((8, cfg.waveform.n_chirps, cfg.n_dec), dtype=np.int16)
+            c = np.clip(fr.decimated_codes, -32768, 32767).astype(np.int16)
+            codes[6], codes[4] = c[0], c[1]                            # AFE ch7 = J1 IF1, ch5 = J2 IF1
+            if not self._streaming() or epoch != self.grid_epoch:      # stopped or restarted meanwhile
+                continue
+            ip, port = self._get("udp_dst_ip"), self._get("udp_dst_port")
+            dst = (".".join(str(ip >> s & 0xFF) for s in (24, 16, 8, 0)), port)
+            pkts = packetize(codes, self.sim_frame, payload_words=self._get("udp_payload_words") or 320, seq0=self.sim_seq)
+            for i, d in enumerate(pkts):
+                try:
+                    sock.sendto(d, dst)
+                except OSError:
+                    break
+                if i % 64 == 63:
+                    time.sleep(0.0005)                                 # pace a little: loopback buffers are finite
+            self.sim_seq = (self.sim_seq + len(pkts)) & MASK32
+            self.sim_frame += 1

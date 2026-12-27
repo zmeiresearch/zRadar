@@ -38,7 +38,7 @@ Build here, test through a Linux PC on the bench (default `balha`: carrier USB +
 `gw/bench.sh setup` once, then `load` (sync + SRAM load over JTAG), `rh <radarhost args>` (`rh uart link`, `rh --ip
 192.168.1.50 info`), `fetch <file>`, `sh`; options in the script header (`BENCH_HOST`, `BENCH_DIR`, `BENCH_VARIANT`, …).
 Streams and recordings go to the bench PC (`--dst` = its address), not over Wi-Fi. Bench PC needs: OSS CAD Suite in
-`~/opt/oss-cad-suite`, the user in `plugdev` (JTAG) and `dialout` (UART), inbound UDP 5000 from the board allowed. One ssh
+`~/opt/oss-cad-suite`, the user in `plugdev` (JTAG) and `dialout` (UART), inbound UDP 5000 from the board allowed. For radard (`host/README.md`): inbound TCP 8180 from the LAN (firewalld: `firewall-cmd --zone=public --add-port=8180/tcp`, once without and once with `--permanent`; `--permanent` alone only takes effect after a reload). One ssh
 connection reused for all calls: `ControlMaster auto`, `ControlPath ~/.ssh/cm-%C`, `ControlPersist 10m` in the client's
 `~/.ssh/config` (client side only). `stream-test`'s Python receiver tops out at ≈ 35 MB/s on balha (Ryzen 3 3200G): above
 that, losses are socket-buffer overflows (`RcvbufErrors` in `/proc/net/snmp`), not the link; check the NIC's `rx_packets`.

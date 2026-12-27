@@ -16,7 +16,7 @@ from .uartbone import UartBone
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="radarhost", description=__doc__)
-    link = ap.add_mutually_exclusive_group(required=True)
+    link = ap.add_mutually_exclusive_group()
     link.add_argument("--port", help="serial port of the FT2232H channel B (macOS: the ...1 of the pair): UARTbone")
     link.add_argument("--ip", help="board IP address (default build 192.168.1.50): Etherbone over UDP 1234")
     link.add_argument("--sim", action="store_true", help="simulated carrier (radarhost/simboard.py), no hardware")
@@ -57,7 +57,7 @@ def main(argv=None):
     p.add_argument("--rate", type=float, default=40.0, help="payload MB/s (default 40 = one face, PROCESSING.md §2); 0 = max")
     p.add_argument("--seconds", type=float, default=5.0)
     p = sub.add_parser("run", help="G6: chirps + decimated stream -> frames -> radarsim.process_frame (AFE aligned, LO running)")
-    p.add_argument("--dst", required=True, help="this PC's IP address on the board's network")
+    p.add_argument("--dst", help="this PC's IP address on the board's network (required unless --via: radard picks it)")
     p.add_argument("--udp-port", type=int, default=5000)
     p.add_argument("--config", choices=("bench", "default"), default="bench", help="radarsim preset (default %(default)s)")
     p.add_argument("--channels", default=None, help="AFE channels 1..8 in array order (bench default 7,5 = J1, J2 IF1)")
@@ -68,12 +68,22 @@ def main(argv=None):
     p.add_argument("--gain", type=int, default=13, help="COARSE_GAIN set on the AFE before the run (default %(default)s)")
     p.add_argument("--keep-afe", action="store_true",
                    help="leave the AFE as it is (default: setup() with the run's channels on, the rest powered down)")
+    p = sub.add_parser("replay", help="a run --record file through radarsim.process_frame (no board needed)")
+    p.add_argument("replay", metavar="FILE")
     p = sub.add_parser("serve", help="radard: bench service + page (design/UI_PLAN.md); open on the LAN, no authentication")
     p.add_argument("--listen", default="0.0.0.0", help="address to bind (default %(default)s: the whole LAN)")
     p.add_argument("--http-port", type=int, default=None, help="HTTP port (default 8180)")
     p.add_argument("--poll", type=float, default=1.0, help="state poll period in s (default %(default)s)")
+    p.add_argument("--rec-dir", default="recordings", help="directory for recordings (default %(default)s, relative to the "
+                   "working directory)")
     a = ap.parse_args(argv)
 
+    if a.cmd == "replay":
+        return _replay(a)
+    if not (a.port or a.ip or a.sim or a.via):
+        ap.error("one of --port, --ip, --sim or --via is required")
+    if a.cmd == "run" and not a.via and not a.dst:
+        ap.error("run needs --dst (this PC's address on the board's network)")
     if a.via:
         if a.cmd == "serve":
             ap.error("serve needs a board connection (--port, --ip or --sim), not --via")
@@ -100,7 +110,7 @@ def main(argv=None):
     if a.cmd == "serve":
         from .server import DEFAULT_PORT, serve
         from .server.device import CarrierDevice
-        return serve(CarrierDevice(regs, desc), host=a.listen, port=a.http_port or DEFAULT_PORT, poll_s=a.poll, target=desc,
+        return serve(CarrierDevice(regs, desc, rec_dir=a.rec_dir), host=a.listen, port=a.http_port or DEFAULT_PORT, poll_s=a.poll, target=desc,
                      use_lock=not a.sim)
     board = Board(regs)
     if a.cmd == "info":
@@ -151,94 +161,54 @@ def main(argv=None):
 
 
 def _run(board, a):
-    import pathlib
-    sim = pathlib.Path(__file__).resolve().parents[2] / "sim"
-    if str(sim) not in sys.path:
-        sys.path.insert(0, str(sim))
     import numpy as np
-    from radarsim import RadarConfig, process_frame
-    from .afe5801 import AFE5801
-    from .frames import BENCH_AFE_CHANNELS, FrameAssembler, Receiver, run, to_radarsim
+    from .runner import Runner, RunSettings
 
-    cfg = RadarConfig.bench() if a.config == "bench" else RadarConfig.default()
-    chans = tuple(int(c) for c in a.channels.split(",")) if a.channels else None
-    asm = FrameAssembler(cfg.waveform.n_chirps, cfg.n_dec, n_tx=2)       # the gateware alternates Tx every chirp
-    recorded = []
-
-    def handle(f):
-        if a.record:
-            recorded.append((f.number, f.codes.copy(), f.complete.copy()))
-        line = f"frame {f.number:6d} {'ok ' if f.ok else f'missing {int((~f.complete).sum())} chirps'}"
+    def line(f, lf):
+        txt = f"frame {f.number:6d} {'ok ' if f.ok else f'missing {lf.missing} chirps'}"
         if not a.no_process:
-            prod = process_frame(to_radarsim(f, cfg, chans), cfg)
-            dets = prod.detections
-            line += f"  {len(dets)} det" + "".join(
-                f" | {d.range_m:6.1f} m {d.velocity_mps:+5.1f} m/s az {d.az_deg:+5.1f} {d.snr_db:4.1f} dB" for d in dets[:3])
-        print(line, flush=True)
+            dets = lf.detections
+            txt += f"  {len(dets)} det" + "".join(f" | {d['range_m']:6.1f} m {d['velocity_mps']:+5.1f} m/s az {d['az_deg']:+5.1f} "
+                                                  f"{d['snr_db']:4.1f} dB" for d in dets[:3])
+        print(txt, flush=True)
 
-    board.check()
-    if not a.keep_afe:
-        # the processed channels must be on: until 2026-12-26 run used whatever the last script had set up, and on board
-        # 1 it once processed channels left in an unknown state (open-input "detections" at 14.6 m)
-        on = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
-        AFE5801(board.regs).setup(coarse_gain=a.gain, channels=tuple(c - 1 for c in on))
-        print(f"AFE: channels {','.join(map(str, on))} on, COARSE_GAIN {a.gain}")
-    from . import adc
-    from .frames import RunStats
-
-    def start():
-        board.decimated_stream(a.dst, a.udp_port, n_dec=cfg.n_dec)
-        board.chirp_timing(run=True, chirps=cfg.waveform.n_chirps, period_us=cfg.waveform.t_chirp_s * 1e6,
-                           win_start_us=cfg.waveform.t_win_start_s * 1e6)
-
-    on_rec = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
-    board.clear_ref_lost()
-    with Receiver(a.udp_port, assembler=asm) as rx:
-        start()
-        rs, recoveries, t0 = RunStats(), 0, time.monotonic()
-        try:
-            # in 1 s slices, checking the latched ref-loss flag in between: after an AD9508 reset / clock dropout the
-            # receiver is misaligned and the grid restarts at frame 0, so recover (re-align, AFE setup) and restart
-            while True:
-                left = None if a.seconds is None else a.seconds - (time.monotonic() - t0)
-                nf = None if a.frames is None else a.frames - rs.frames_processed
-                if (left is not None and left <= 0) or (nf is not None and nf <= 0):
-                    break
-                r1 = run(asm, rx, handle, seconds=1.0 if left is None else min(1.0, left), frames=nf)
-                rs.frames_processed += r1.frames_processed
-                rs.frames_skipped += r1.frames_skipped
-                rs.proc_s += r1.proc_s
-                if board.ref_lost():
-                    rep = adc.recover_clocks(board, AFE5801(board.regs), tuple(c - 1 for c in on_rec), a.gain)
-                    recoveries += 1
-                    print(f"ref clock lost (AD9508 outputs stopped; losses so far {board.clocks()['ref_losses']}): "
-                          f"back after {1e3 * rep['ref_back_s']:.0f} ms, re-aligned {rep['align']}, AFE channels "
-                          f"{','.join(map(str, on_rec))} at COARSE_GAIN {a.gain}; restarting", flush=True)
-                    start()
-        except KeyboardInterrupt:
-            pass
-        finally:
-            board.chirp_timing(run=False)
-            board.regs.write("udp_ctrl", 0)
-    st = asm.stats
-    print(f"assembler: {st}; ref-loss recoveries {recoveries}")
-    if rs.proc_s or rs.frames_processed:
-        t = np.array(rs.proc_s) if rs.proc_s else np.zeros(1)
-        print(f"processed {rs.frames_processed}, skipped {rs.frames_skipped} (processing behind), "
-              f"per frame {1e3 * t.mean():.0f} ms mean / {1e3 * t.max():.0f} ms max (frame period "
-              f"{cfg.waveform.n_chirps * cfg.waveform.t_chirp_s * 1e3:.1f} ms)")
+    chans = tuple(int(c) for c in a.channels.split(",")) if a.channels else None
+    r = Runner(board, RunSettings(dst=a.dst, udp_port=a.udp_port, config=a.config, channels=chans, gain=a.gain,
+                                  keep_afe=a.keep_afe, process=not a.no_process), on_frame=line,
+               on_log=lambda m: print(m, flush=True))
+    r.setup()
+    if a.record:
+        r.record_start(a.record)
+    try:
+        r.run(seconds=a.seconds, frames=a.frames)
+    except KeyboardInterrupt:
+        pass
+    st = r.asm.stats
+    print(f"assembler: {st}; ref-loss recoveries {r.recoveries}")
+    if r.proc_s or r.frames_processed:
+        t = np.array(r.proc_s) if r.proc_s else np.zeros(1)
+        w = r.cfg.waveform
+        print(f"processed {r.frames_processed}, skipped {r.frames_skipped} (processing behind), per frame "
+              f"{1e3 * t.mean():.0f} ms mean / {1e3 * t.max():.0f} ms max over the last {len(t)} (frame period "
+              f"{w.n_chirps * w.t_chirp_s * 1e3:.1f} ms)")
     print(f"board: {board.adc_status()}")
-    if a.record and recorded:
-        # metadata so a recording describes itself (2026-12-26): processed AFE channels (1..8, array order), the gain
-        # run set (-1 = --keep-afe, unknown), radarsim preset, chirp period, and the bitstream's git hash / dirty flag
-        on = chans or (BENCH_AFE_CHANNELS if cfg.array.n_rx == 2 else tuple(range(1, cfg.array.n_rx + 1)))
-        np.savez_compressed(a.record, numbers=np.array([r[0] for r in recorded]),
-                            codes=np.stack([r[1] for r in recorded]), complete=np.stack([r[2] for r in recorded]),
-                            afe_channels=np.array(on), coarse_gain=np.array(-1 if a.keep_afe else a.gain),
-                            config=np.array(a.config), period_us=np.array(cfg.waveform.t_chirp_s * 1e6),
-                            git_hash=np.array(board.regs.read("hk_git_hash")),
-                            git_dirty=np.array(board.regs.read("hk_dirty")), saved=np.array(time.strftime("%Y-%m-%dT%H:%M:%S")))
     return 1 if (st.lost or st.incomplete or st.tx_mismatch) else 0
+
+
+def _replay(a):
+    from .runner import Runner
+
+    def line(f, lf):
+        dets = lf.detections
+        print(f"frame {f.number:6d}  {len(dets)} det" + "".join(
+            f" | {d['range_m']:6.1f} m {d['velocity_mps']:+5.1f} m/s az {d['az_deg']:+5.1f} {d['snr_db']:4.1f} dB"
+            for d in dets[:3]), flush=True)
+
+    r = Runner.for_replay(a.replay, on_frame=line)
+    print(f"replay {a.replay}: {len(r.recording['numbers'])} frames, preset {r.s.config}, AFE channels "
+          f"{','.join(map(str, r.chans))}")
+    r.replay(speed=0)
+    return 0
 
 
 def _afe(regs, a):

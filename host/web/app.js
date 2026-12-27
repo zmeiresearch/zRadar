@@ -75,8 +75,10 @@ function applyCapabilities() {
                  "afe-pdn-off": "afe.power_down" };
   for (const [id, c] of Object.entries(need)) $(id).hidden = !cmds[c];
   document.querySelectorAll("[data-led]").forEach((b) => (b.hidden = !cmds["board.leds"]));
+  $("p-run").hidden = !cmds["run.start"];
   buildSlots();
   buildConsole();
+  refreshRecordings();
 }
 
 // --- panels --------------------------------------------------------------------------------------------------------
@@ -131,15 +133,83 @@ function renderAfe(s) {
 }
 
 function renderRun(s) {
-  const t = s.timing || {}, a = s.adc || {};
+  const t = s.timing || {}, a = s.adc || {}, r = s.run || {};
   const flag = (v, name) => (v ? ind("crit", name) : ind("good", `no ${name}`));
+  const mode = r.mode === "live" ? ind("good", "live") : r.mode === "replay" ? ind("good", `replay ${r.settings?.replay ?? ""}`)
+             : ind("off", "stopped");
+  const since = r.mode && r.since ? ` since ${new Date(r.since * 1000).toLocaleTimeString()}` : "";
+  const set = r.settings ? ` · ${esc(r.settings.config)} · AFE ${esc(r.settings.channels.join(","))} · gain ${r.settings.gain}` +
+              (r.mode === "live" ? ` · → ${esc(r.settings.dst)}:${r.settings.udp_port}` : "") : "";
   $("run").innerHTML = dl([
-    ["chirp grid", t.running ? ind("good", "running") : ind("off", "stopped")],
-    ["frame / chirp", `${t.frame ?? "?"} / ${t.chirp ?? "?"}`],
+    ["run", mode + since + (r.mode ? set : "")],
+    r.error && ["last error", ind("crit", r.error)],
+    ["chirp grid", `${t.running ? ind("good", "running") : ind("off", "stopped")} · frame ${t.frame ?? "?"} · chirp ${t.chirp ?? "?"}`],
     ["decimator", `${flag(a.overrun, "overrun")} ${flag(a.saturated, "saturation")} ${flag(a.drop, "drop")}`],
-    ["UDP packets", `${a.udp_packets ?? "?"}`],
-    ["stream desync", a.udp_desync ? ind("warn", a.udp_desync) : ind("good", "0")],
+    ["board stream", `${a.udp_packets ?? "?"} packets sent · desync ${a.udp_desync ? ind("warn", a.udp_desync) : ind("good", "0")}`],
   ]);
+  const as = r.assembler || {}, bad = (v, lvl = "crit") => (v ? ind(lvl, v) : ind("good", "0"));
+  const cells = r.settings ? [
+    ["frames/s", r.frames_per_s ?? "–"], ["packets/s", r.packets_per_s ?? "–"], ["≈ MB/s", r.mbyte_per_s ?? "–"],
+    ["processed / skipped", `${r.frames_processed} / ${r.frames_skipped ? ind("warn", r.frames_skipped) : 0}`],
+    ["processing ms (mean / max)", r.proc_ms_mean != null ? `${r.proc_ms_mean} / ${r.proc_ms_max} <span class="muted">of ${r.frame_period_ms}</span>` : "–"],
+    ["ref-loss recoveries", r.recoveries ? ind("warn", r.recoveries) : "0"],
+    ["packets lost", bad(as.lost)], ["incomplete frames", bad(as.incomplete)], ["Tx mismatch", bad(as.tx_mismatch)],
+    ["late / restarts", `${as.late ?? 0} / ${as.restarts ?? 0}`], ["foreign / out of range", `${as.foreign ?? 0} / ${as.out_of_range ?? 0}`],
+    ["socket-buffer drops", r.rcvbuf_errors == null ? "–" : bad(r.rcvbuf_errors)],
+  ] : [];
+  let html = "";
+  for (let i = 0; i < cells.length; i += 3)
+    html += "<tr>" + cells.slice(i, i + 3).map(([k, v]) => `<td>${esc(k)}</td><td>${v}</td>`).join("") + "</tr>";
+  $("run-stats").innerHTML = html;
+  const rec = r.recording;
+  $("rec-info").innerHTML = rec ? ind("warn", `recording ${rec.frames} / ${rec.max_frames} frames → ${rec.file.split("/").pop()}`)
+                                : r.saved?.length ? `last saved: ${esc(r.saved[r.saved.length - 1].split("/").pop())}` : "";
+  const live = r.mode === "live", busy = !!r.mode;
+  $("r-start").disabled = busy; $("r-stop").disabled = !live;
+  $("rec-start").disabled = !live || !!rec; $("rec-stop").disabled = !rec;
+  $("rp-start").disabled = busy || !$("rp-name").value; $("rp-stop").disabled = r.mode !== "replay";
+  if (rec === null && lastRec) refreshRecordings();                     // a recording was just saved
+  lastRec = rec;
+  renderDetections(r);
+}
+
+let lastRec = null;
+
+function renderDetections(r) {
+  const lf = r.last;
+  if (!lf || lf.number < 0) { $("det-head").textContent = ""; $("det").innerHTML = `<tr><td colspan="6" class="muted">no frame yet</td></tr>`; return; }
+  $("det-head").innerHTML = `frame ${lf.number} · ${lf.ok ? "complete" : ind("warn", `${lf.missing} chirps missing`)} · ` +
+                            `${lf.detections.length} detections · ${lf.age_s} s ago`;
+  $("det").innerHTML = lf.detections.length ? lf.detections.map((d) =>
+    `<tr><td>${d.range_m.toFixed(1)}</td><td>${d.velocity_mps >= 0 ? "+" : ""}${d.velocity_mps.toFixed(2)}</td><td>${d.az_deg.toFixed(1)}</td>
+     <td>${d.el_deg == null ? "–" : d.el_deg.toFixed(1)}</td><td>${d.snr_db.toFixed(1)}</td><td>${d.snr_nci_db.toFixed(1)}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">none</td></tr>`;
+}
+
+async function refreshRecordings() {
+  if (!cmds["record.list"]) return;
+  const list = (await run("record.list")) || [];
+  const sel = $("rp-name"), cur = sel.value;
+  sel.innerHTML = list.length ? list.map((x) => `<option value="${esc(x.name)}">${esc(x.name)} (${x.mbyte} MB, ${esc(x.saved)})</option>`).join("")
+                              : `<option value="">no recordings</option>`;
+  if (list.some((x) => x.name === cur)) sel.value = cur;
+}
+
+function bindRun() {
+  const num = (id) => parseInt($(id).value, 10);
+  $("r-start").onclick = (e) => {
+    const ch = $("r-ch").value.trim();
+    run("run.start", { dst: $("r-dst").value.trim() || null, udp_port: num("r-port"), config: $("r-config").value,
+                       channels: ch ? ch.split(",").map((x) => parseInt(x, 10)) : null, gain: num("r-gain"),
+                       keep_afe: $("r-keep").checked, process: $("r-proc").checked }, e.target);
+  };
+  $("r-stop").onclick = (e) => run("run.stop", {}, e.target);
+  $("rec-start").onclick = (e) => run("record.start", { name: $("rec-name").value.trim() || null, max_frames: num("rec-max") }, e.target);
+  $("rec-stop").onclick = async (e) => { await run("record.stop", {}, e.target); refreshRecordings(); };
+  $("rp-refresh").onclick = refreshRecordings;
+  $("rp-start").onclick = (e) => run("replay.start", { name: $("rp-name").value, speed: parseFloat($("rp-speed").value),
+                                                       loop: $("rp-loop").checked }, e.target);
+  $("rp-stop").onclick = (e) => run("replay.stop", {}, e.target);
 }
 
 function buildSlots() {
@@ -210,7 +280,8 @@ function render(s) {
   $("linkerr").hidden = !!s.link?.ok;
   $("linkerr").textContent = s.link?.ok ? "" : `Board link error: ${s.link?.error}`;
   renderCarrier(s);
-  if (s.link?.ok) { renderClocks(s); renderAfe(s); renderRun(s); renderSlots(s); }
+  if (s.link?.ok) { renderClocks(s); renderAfe(s); renderSlots(s); }
+  renderRun(s);                                    // replay works without the board link
 }
 
 // --- event log -----------------------------------------------------------------------------------------------------
@@ -303,4 +374,5 @@ setInterval(() => {
 }, 500);
 
 bindStatic();
+bindRun();
 connect();

@@ -45,7 +45,7 @@ class Hub:
 
 
 def _status_for(e):
-    if isinstance(e, (CommandError, PermissionError)):
+    if isinstance(e, (CommandError, PermissionError, FileNotFoundError)):
         return 409
     if isinstance(e, (ValueError, ValidationError)):
         return 422

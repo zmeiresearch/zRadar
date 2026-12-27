@@ -88,9 +88,44 @@ def _dispatch(r, a):
             r.cmd("afe.reset")
         elif a.action == "pdn":
             r.cmd("afe.power_down", on=bool(num[0]))
+    elif c == "run":
+        return _run(r, a)
     else:
-        print(f"'{c}' does not run through radard yet (UI_PLAN.md phase U2); stop radard and run it directly")
+        print(f"'{c}' does not run through radard; stop radard and run it directly")
         return 1
+    return 0
+
+
+def _run(r, a):
+    """run through radard: start, print the newest frame once a second, stop at --frames / --seconds / Ctrl-C."""
+    import time
+    if a.record:
+        print("--record through radard: use record.start on the page or the API (files land in radard's --rec-dir)")
+        return 1
+    ch = [int(x) for x in a.channels.split(",")] if a.channels else None
+    print(r.cmd("run.start", dst=a.dst, udp_port=a.udp_port, config=a.config, channels=ch, gain=a.gain,
+                keep_afe=a.keep_afe, process=not a.no_process))
+    t0, last = time.monotonic(), -1
+    try:
+        while True:
+            time.sleep(1.0)
+            st = r.get("/api/state")["run"]
+            lf = st.get("last") or {}
+            if lf.get("number", -1) != last:
+                last = lf.get("number", -1)
+                dets = lf.get("detections", [])
+                print(f"frame {last:6d} {'ok ' if lf.get('ok') else 'missing ' + str(lf.get('missing'))}  {len(dets)} det" + "".join(
+                    f" | {d['range_m']:6.1f} m {d['velocity_mps']:+5.1f} m/s az {d['az_deg']:+5.1f} {d['snr_db']:4.1f} dB"
+                    for d in dets[:3]) + f"   [{st.get('frames_per_s', '?')} frames/s, lost {st['assembler']['lost']}]", flush=True)
+            if st.get("mode") != "live":
+                print(f"run ended: {st.get('error')}")
+                return 1
+            if (a.frames is not None and st["frames_processed"] >= a.frames) or \
+                    (a.seconds is not None and time.monotonic() - t0 >= a.seconds):
+                break
+    except KeyboardInterrupt:
+        pass
+    print(r.cmd("run.stop"))
     return 0
 
 

@@ -4,6 +4,7 @@ Every hardware access goes through `self.lock` (UARTbone and Etherbone transport
 commands from several clients share them). The AFE5801 driver lives here once, so its shadow registers stay valid
 across commands (the CLI's separate processes cannot share them).
 """
+import contextlib
 import dataclasses
 import threading
 import time
@@ -116,6 +117,8 @@ class Command:
     fn: Callable
     doc: str
     confirm: bool = False          # the page asks before sending (disruptive)
+    locked: bool = True            # run under the link lock (False: the command takes it itself, e.g. run control)
+    quiet: bool = False            # read-only listing: not written to the event log
 
 
 class CommandError(Exception):
@@ -125,7 +128,7 @@ class CommandError(Exception):
 class CarrierDevice:
     kind = "carrier"
 
-    def __init__(self, regs, transport_desc="", on_event=None):
+    def __init__(self, regs, transport_desc="", on_event=None, rec_dir="recordings"):
         self.regs, self.transport_desc = regs, transport_desc
         self.lock = threading.RLock()
         self.board, self.afe = Board(regs), AFE5801(regs)
@@ -137,7 +140,9 @@ class CarrierDevice:
         self.seq = 0
         self.on_event = on_event
         self.info = None
-        self.commands = {c.name: c for c in self._commands()}
+        from .run import RunManager
+        self.runs = RunManager(self, rec_dir)
+        self.commands = {c.name: c for c in self._commands() + self.runs.commands(Command)}
 
     # --- identity -------------------------------------------------------------------------------------------------
     def connect(self):
@@ -174,6 +179,7 @@ class CarrierDevice:
                 st["slots"] = {n: self._poll_slot(n) for n in self.slots}
             except (OSError, TimeoutError, RuntimeError) as e:
                 st["link"] = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        st["run"] = self.runs.state()
         return jsonable(st)
 
     def _poll_slot(self, n):
@@ -222,7 +228,7 @@ class CarrierDevice:
         t0 = time.monotonic()
         ev = {"cmd": name, "args": a.model_dump(exclude_none=True), "client": client}
         try:
-            with self.lock:
+            with self.lock if cmd.locked else contextlib.nullcontext():
                 res = jsonable(cmd.fn(a))
             ev.update(ok=True, result=res)
             return res
@@ -231,7 +237,8 @@ class CarrierDevice:
             raise
         finally:
             ev["ms"] = round(1e3 * (time.monotonic() - t0), 1)
-            self._event(ev)
+            if not cmd.quiet or not ev["ok"]:
+                self._event(ev)
 
     def _event(self, ev):
         self.seq += 1

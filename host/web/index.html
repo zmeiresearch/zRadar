@@ -64,9 +64,41 @@
   </section>
 
   <section class="card" id="p-run">
-    <h2>Chirps &amp; stream</h2>
+    <h2>Run</h2>
     <dl id="run"></dl>
-    <p class="muted small">Run / record controls follow in U2.</p>
+    <div class="ctl">
+      <b>Live</b>
+      <label>dst <input id="r-dst" placeholder="auto" size="12"></label>
+      <label>port <input id="r-port" type="number" value="5000" style="width:5.5em"></label>
+      <label>preset <select id="r-config"><option>bench</option><option>default</option></select></label>
+      <label>channels <input id="r-ch" placeholder="7,5" size="6"></label>
+      <label>gain <input id="r-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
+      <label><input type="checkbox" id="r-keep"> keep AFE</label>
+      <label><input type="checkbox" id="r-proc" checked> process</label>
+      <button id="r-start">Start</button><button id="r-stop">Stop</button>
+    </div>
+    <div class="ctl">
+      <b>Record</b>
+      <label>name <input id="rec-name" placeholder="auto" size="14"></label>
+      <label>max frames <input id="rec-max" type="number" min="1" max="1000" value="100" style="width:5em"></label>
+      <button id="rec-start">Record</button><button id="rec-stop">Stop &amp; save</button>
+      <span id="rec-info" class="muted small"></span>
+    </div>
+    <div class="ctl">
+      <b>Replay</b>
+      <select id="rp-name"></select><button id="rp-refresh" class="small" title="reload the list">↻</button>
+      <label>speed <input id="rp-speed" type="number" min="0" max="20" step="0.5" value="1" style="width:4em"></label>
+      <label><input type="checkbox" id="rp-loop" checked> loop</label>
+      <button id="rp-start">Start</button><button id="rp-stop">Stop</button>
+    </div>
+    <table class="kv" id="run-stats"></table>
+  </section>
+
+  <section class="card" id="p-det">
+    <h2>Detections <span id="det-head" class="muted"></span></h2>
+    <table class="det"><thead><tr><th>range m</th><th>velocity m/s</th><th>az °</th><th>el °</th><th>SNR dB</th><th>CFAR dB</th></tr></thead>
+      <tbody id="det"></tbody></table>
+    <p class="muted small">Newest processed frame; SNR coherent after DBF, CFAR = cell under test / noise estimate. Plots follow in U3.</p>
   </section>
 
   <div id="slots" class="slots"></div>

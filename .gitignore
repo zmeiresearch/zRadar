@@ -28,3 +28,6 @@ sim/examples/out/
 .venv/
 
 tmp
+
+# radard recordings (bench data, not published)
+recordings/

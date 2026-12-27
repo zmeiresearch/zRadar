@@ -140,6 +140,10 @@ processor and the displays.
   lanes, chirps/stream counters, one card per slot (ID, temperature, profile, GPIO with source; buttons only on register-driven
   outputs), event log, and a command console that builds a form for any command from its JSON schema. Status shown as icon +
   label (colour second), light/dark theme, disruptive commands ask first. Panels and buttons follow the capability list.
+- **U2 done on the simulator (2026-12-27):** `radarhost/runner.py` (live run with ref-loss recovery, recording, replay) shared
+  by `radarhost run`, the new `radarhost replay FILE` and radard (`run.*`, `record.*`, `replay.*`); page: run panel (live /
+  record / replay controls, rates, loss counters, socket-buffer drops, processing time) and detection table. The simulated
+  board streams real UDP frames (radarsim scene) so the chain is testable end to end. **Not yet run on hardware.**
 
 ## 8. Open points (owner)
 None for U0–U3.
