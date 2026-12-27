@@ -57,6 +57,7 @@ G0–G2 and the datapath simulations can be done before the carrier arrives.
 the first bench data, and 3–4 after bring-up.
 1. Bench tools (host only): replay of `run --record` files through `radarsim`, live range-Doppler / detection display,
    raw-capture viewer for bring-up step 9 (window start, leakage beat and level).
+   **Taken up in `design/UI_PLAN.md`** (2026-12-27: host service `radard` + browser bench page, phases U2–U3).
 2. Channel calibration (host): gain/phase per channel from a known target or test tone, stored in the EEPROM calibration
    area (`MEZZ_INTERFACE.md` §3a bytes 16–255, format to decide), applied through `processing.cal_array`.
 3. Standalone operation (gateware): a small soft CPU reads the EEPROMs, loads the profiles and sets up LO and AFE at power-up

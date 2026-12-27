@@ -686,3 +686,18 @@
 - Checks this session: LO/RF schematic edit ERC 0/0 on all four projects, netlist diff only the LCSC fields; DRC on LO/RF with refilled zones and parity (RF 0, LO only the three accepted items); mini-carrier DRC 0/0/0; sim 183, gw+host 70 tests pass.
 - Learned (owner): not stated this session.
 - Open / next: step 5 with the scope, 2V4/3V8 currents, gain/HPF with a generator (owner); next Mouser order (third-RF parts, MXHS83QH3000 ×2, RF cables TBD); BMI-S-203 stock check from 2027-01-15; LMX lock in `recover_clocks()` when the LO card is fitted (owner decides); LO/RF bring-up when the boards arrive; blog part 2 slot order; MM8130 pad assignment on a part.
+
+## 2026-12-27 — balha — user-interface plan
+- Done (agent): `design/UI_PLAN.md` (draft): three interfaces (development CLI, bench UI, operator UI), host service `radard`, shared JSON/WebSocket protocol with the mini-carrier's ESP32, phases U0–U5; pointers from `GATEWARE_HOST_PLAN.md` and `CLAUDE.md`.
+- Decisions: three interfaces as a frame: development CLI, bench/maintenance UI, operator radar display with a map (proposed by: owner).
+- Decisions: one host service `radard` owns the hardware, UIs are its clients (proposed by: agent; decided by: owner).
+- Decisions: bench UI as a browser page served by `radard` (proposed by: agent, alternatives desktop Qt / TUI; decided by: owner).
+- Decisions: the same service for carrier and mini-carrier; a (nearly) identical page served by the ESP32 for standalone use is wanted, reduced scope or none is acceptable if it proves hard (proposed by: agent for the shared service, owner for the ESP32 page; decided by: owner).
+- Decisions: `radard` open on the LAN without authentication (agent had recommended localhost + SSH tunnel; decided by: owner).
+- Decisions: operator UI covered as an outline with prerequisites (tracker first) for now (proposed by: agent; decided by: owner).
+- Session notes: balha has no `private/` checkout (not needed here), a passphrase-protected SSH key (pushes from this host are manual, owner OK) and no KiCad (none expected here) (owner).
+- Learned (owner): not stated this session.
+- Decisions: bench page front end in plain JS without a build step, uPlot + canvas (proposed by: agent, alternative Svelte + Vite; decided by: owner after asking for the trade-off).
+- Decisions: FastAPI for `radard` (agent first proposed aiohttp, then leaned to FastAPI for typed routes and the `/docs` console after the owner asked for pros and cons; decided by: owner).
+- Decisions: code in `host/radarhost/server/` and `host/web/` (proposed by: agent; decided by: owner).
+- Open / next: U0 (`radard` skeleton).
