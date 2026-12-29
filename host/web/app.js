@@ -2,11 +2,13 @@
 // Panels follow the capability list in the hello message, so a device with fewer commands shows fewer buttons.
 // SPDX-License-Identifier: Apache-2.0
 
+import { Heatmap, LineChart, unpack } from "./plots.js";
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hex = (v, n = 3) => "0x" + Number(v ?? 0).toString(16).toUpperCase().padStart(n, "0");
 
-let info = null, cmds = {}, state = null, lastState = 0, prevWords = null;
+let info = null, cmds = {}, state = null, lastState = 0, prevWords = null, ws = null;
 
 // GPIO names per board type (MEZZ_INTERFACE.md §4, radarhost/slot.py PROFILES)
 const PIN_NAMES = {
@@ -62,6 +64,7 @@ function bindStatic() {
     const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");
     document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
     localStorage.setItem("theme", document.documentElement.dataset.theme);
+    [rdMap, prof, rawT, rawF].forEach((c) => c.draw());          // canvas colours are read at draw time
   };
   const t = localStorage.getItem("theme");
   if (t) document.documentElement.dataset.theme = t;
@@ -76,6 +79,8 @@ function applyCapabilities() {
   for (const [id, c] of Object.entries(need)) $(id).hidden = !cmds[c];
   document.querySelectorAll("[data-led]").forEach((b) => (b.hidden = !cmds["board.leds"]));
   $("p-run").hidden = !cmds["run.start"];
+  $("p-raw").hidden = !cmds["capture.raw"];
+  buildRawChannels();
   buildSlots();
   buildConsole();
   refreshRecordings();
@@ -345,14 +350,68 @@ function fmtUptime(s) {
   return (d ? `${d} d ` : "") + `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+// --- plots (U3) ----------------------------------------------------------------------------------------------------
+const rdMap = new Heatmap($("rd-canvas"), { xlabel: "range (m)", ylabel: "velocity (m/s)", empty: "no frame yet: start a live run or a replay" });
+const prof = new LineChart($("prof-canvas"), { xlabel: "range (m)", ylabel: "dB", empty: "no frame yet",
+                                              xfmt: (v) => `${v.toFixed(1)} m`, yfmt: (v) => `${v.toFixed(1)} dB` });
+const rawT = new LineChart($("raw-time"), { xlabel: "time (µs)", ylabel: "codes", empty: "no capture yet", lineWidth: 1.2,
+                                            xfmt: (v) => `${v.toFixed(2)} µs`, yfmt: (v) => v.toFixed(0) });
+const rawF = new LineChart($("raw-spec"), { xlabel: "frequency (MHz)", ylabel: "dBFS", empty: "no capture yet", lineWidth: 1.2,
+                                            xfmt: (v) => `${v.toFixed(3)} MHz`, yfmt: (v) => `${v.toFixed(1)} dBFS` });
+let lastRaw = null;
+
+function subscribe() {
+  if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "sub", rd_hz: $("rd-on").checked ? Number($("rd-hz").value) : 0, raw: true }));
+}
+
+function onPlot(buf) {
+  const [h, a] = unpack(buf);
+  if (h.kind === "rd") {
+    const [rows, cols] = h.parts.find((p) => p.name === "rd").shape;
+    rdMap.set({ img: a.rd, shape: [rows, cols], range: h.range_m, vel: h.velocity_mps, lo: h.db_lo, hi: h.db_hi, dets: h.dets });
+    const dr = (h.range_m[1] - h.range_m[0]) / (cols - 1);
+    prof.set([{ name: "peak", color: "--c1", y: a.profile }], h.range_m[0], dr);
+    $("rd-head").textContent = `${h.source} · frame ${h.frame} · ${h.dets.length} detections`;
+  } else if (h.kind === "raw") {
+    lastRaw = [h, a];
+    drawRaw();
+    const cells = h.summary.map((r) => [`ch ${r.ch}`, `DC ${r.dc} · rms ${r.rms} · ` +
+      (r.peak_hz == null ? "constant (powered down?)" : `peak ${(r.peak_hz / 1e6).toFixed(3)} MHz @ ${r.peak_dbfs} dBFS`)]);
+    let html = "";
+    for (let i = 0; i < cells.length; i += 2) html += "<tr>" + cells.slice(i, i + 2).map(([k, v]) => `<td>${k}</td><td>${v}</td>`).join("") + "</tr>";
+    $("raw-sum").innerHTML = html;
+    $("raw-head").textContent = `${new Date(h.time * 1000).toLocaleTimeString()}${h.ext_trigger ? " · chirp-triggered" : ""}` +
+      (h.afe ? ` · AFE channels ${h.afe.channels.join(",")} at COARSE_GAIN ${h.afe.gain}` : "");
+  }
+}
+
+function rawChannels() { return [...document.querySelectorAll("#raw-ch input:checked")].map((e) => Number(e.value)); }
+
+function buildRawChannels() {
+  const on = new Set(state?.afe?.config?.channels || [7, 5]);
+  $("raw-ch").innerHTML = "channels " + [1, 2, 3, 4, 5, 6, 7, 8].map((k) =>
+    `<label><input type="checkbox" value="${k}" ${on.has(k) ? "checked" : ""}><span class="sw" style="background:var(--c${k})"></span>${k}</label>`).join("");
+  $("raw-ch").querySelectorAll("input").forEach((e) => (e.onchange = drawRaw));
+}
+
+function drawRaw() {
+  if (!lastRaw) return;
+  const [h, a] = lastRaw, n = 4096, nf = 2049, chans = rawChannels();
+  const series = (arr, len) => chans.map((k) => ({ name: `ch ${k}`, color: `--c${k}`, y: arr.subarray((k - 1) * len, k * len) }));
+  rawT.set(series(a.samples, n), 0, 1e6 / h.fs_hz);
+  rawF.set(series(a.spectrum, nf), 0, h.fs_hz / 2 / (nf - 1) / 1e6, [-120, 0]);
+}
+
 function connect() {
-  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${location.pathname.replace(/[^/]*$/, "")}ws`);
-  ws.onopen = () => ($("conn").outerHTML = `<span id="conn">${ind("good", "connected")}</span>`);
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${location.pathname.replace(/[^/]*$/, "")}ws`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { $("conn").outerHTML = `<span id="conn">${ind("good", "connected")}</span>`; subscribe(); };
   ws.onclose = () => {
     $("conn").outerHTML = `<span id="conn">${ind("crit", "disconnected, retrying")}</span>`;
     setTimeout(connect, 2000);
   };
   ws.onmessage = (m) => {
+    if (m.data instanceof ArrayBuffer) { onPlot(m.data); return; }
     const d = JSON.parse(m.data);
     if (d.t === "hello") {
       info = d.info;
@@ -375,4 +434,7 @@ setInterval(() => {
 
 bindStatic();
 bindRun();
+$("rd-on").onchange = subscribe;
+$("rd-hz").onchange = subscribe;
+$("raw-cap").onclick = (e) => run("capture.raw", { ext_trigger: $("raw-ext").checked }, e.target);   // the plot arrives by broadcast
 connect();

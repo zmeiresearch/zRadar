@@ -84,6 +84,7 @@ processor and the displays.
   - stream: MB/s, packets, loss, socket-buffer errors;
   - run: frames processed/skipped, detections table;
   - the event log.
+- **Order (owner, 2026-12-29):** hardware first (carrier, clocks, AFE), then the three slots on one row, then processing (run, detections, plots, log, console).
 - **Commands:** buttons next to the value they affect. Destructive ones (AD9508 reset, card reset) ask for confirmation.
 - **Plots:** raw capture viewer (bring-up step 9: window start, leakage beat and level), spectrum per channel, range-Doppler heatmap,
   detection list. These are candidate 1 in `GATEWARE_HOST_PLAN.md` ("after G6").
@@ -144,6 +145,17 @@ processor and the displays.
   by `radarhost run`, the new `radarhost replay FILE` and radard (`run.*`, `record.*`, `replay.*`); page: run panel (live /
   record / replay controls, rates, loss counters, socket-buffer drops, processing time) and detection table. The simulated
   board streams real UDP frames (radarsim scene) so the chain is testable end to end. **Not yet run on hardware.**
+- **U3 done on the simulator (2026-12-27):** binary plot messages on the WebSocket with a per-client subscription and rate
+  (the owner's browser reaches balha over a VPN); page: range-Doppler map (sequential blue ramp, selected per theme, colour
+  bar, detection rings, hover with range / velocity / dB), range profile, raw capture (`capture.raw`: time traces and dBFS
+  spectra per channel, summary; the simulated board returns noise, DC, an fS/2 line and beat tones). Canvas only, no
+  third-party files. **Not yet run on hardware.**
+- **First run on board 1 (2026-12-29, balha, gateware 489af39, no cards fitted):** radard over Etherbone; state, link test
+  (0/256), AFE bring-up from the API (offset 4, LSB first, swap 0, 0 lane errors, 0.12 s), raw capture (0.14 s; active AFE
+  7/5 show the recorded fS/2 line at −40/−45 dBFS = 20/12 LSB peak, inside the 0.2–21.6 LSB of `CARRIER_BRINGUP.md` step 7),
+  live run through radard 35 s (702 frames, 19.9 frames/s, 36 MB/s, 0 lost, 0 socket-buffer drops, processing 24 ms mean),
+  page with live range-Doppler and capture, lock-file warning in the CLI. Not yet exercised on hardware: AD9508 reset with
+  recovery from the page, recording/replay of real frames, slot commands (no cards).
 
 ## 8. Open points (owner)
 None for U0–U3.

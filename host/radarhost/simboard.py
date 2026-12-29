@@ -17,7 +17,7 @@ import threading
 import time
 from pathlib import Path
 
-from .adc import fclk_expected
+from .adc import DEPTH, RAWCAP_BASE, fclk_expected
 from .board import API_VERSION, HK_MAGIC_ADDR, MAGIC
 from .regs import load_csr
 from .slot import EEPROM_ADDR, TMP117_ADDR, id_image
@@ -156,6 +156,7 @@ class SimTransport:
         self.reset_until, self.ref_lost, self.ref_losses = 0.0, False, 0
         self.true_offset = self.rng.randrange(12)
         self._stream = None
+        self.rawcap = None                                   # (4, DEPTH) uint32 words after an arm
         self.sim_frame, self.sim_seq, self.grid_epoch = 0, 0, 0
         for name, v in (("hk_magic", MAGIC), ("hk_api", API_VERSION), ("hk_git_hash", 0x489AF39), ("hk_variant", 0),
                         ("hk_status", 0b10), ("clk_ctrl", 0b11), ("clk_duty_tps", 50), ("clk_duty_6v5", 50),
@@ -193,6 +194,11 @@ class SimTransport:
     def _read1(self, a):
         if a == HK_MAGIC_ADDR:
             return MAGIC
+        if RAWCAP_BASE <= a < RAWCAP_BASE + 4 * 4 * DEPTH:
+            if self.rawcap is None:
+                return 0
+            i = (a - RAWCAP_BASE) // 4
+            return int(self.rawcap[i // DEPTH, i % DEPTH])
         if self.ident_base is not None and self.ident_base <= a < self.ident_base + 4 * 256:
             i = (a - self.ident_base) // 4
             return self.ident.encode()[i] if i < len(self.ident) else 0
@@ -225,6 +231,8 @@ class SimTransport:
             return 1
         if name == "afe_spi_miso":
             return self.afe_miso
+        if name == "adc_cap_status":
+            return 0b10 if self.rawcap is not None else 0
         if name == "tim_status":
             return self._get("tim_ctrl") & 1
         if name == "tim_frame":
@@ -261,6 +269,8 @@ class SimTransport:
                 self.afe_miso = self.afe.get(addr, 0)
             else:
                 self.afe[addr], self.afe_miso = data, 0
+        elif name == "adc_cap_ctrl" and v & 1:
+            self.rawcap = self._raw_capture()
         elif name == "tim_ctrl":
             if v & 1:
                 self.sim_frame, self.grid_epoch = 0, self.grid_epoch + 1          # the grid restarts at frame 0
@@ -326,3 +336,16 @@ class SimTransport:
                     time.sleep(0.0005)                                 # pace a little: loopback buffers are finite
             self.sim_seq = (self.sim_seq + len(pkts)) & MASK32
             self.sim_frame += 1
+
+    # --- simulated raw capture ------------------------------------------------------------------------------------
+    def _raw_capture(self):
+        """8 x DEPTH sign-extended 12-bit codes: ~0.75 LSB rms noise, a few LSB DC per channel, a weak fS/2 line (seen on
+        board 1), and on the bench channels AFE 7 / 5 two beat tones (0.55 MHz at ~ -18 dBFS, 1.12 MHz at ~ -30 dBFS)."""
+        import numpy as np
+        rng = np.random.default_rng(self.rng.randrange(1 << 30))
+        n = np.arange(DEPTH)
+        x = rng.normal(0.0, 0.75, (8, DEPTH)) + rng.uniform(-4, 4, (8, 1)) + 0.4 * (-1.0) ** n
+        for ch, ph in ((6, 0.0), (4, 1.1)):
+            x[ch] += 250 * np.sin(2 * np.pi * 0.55e6 / 25e6 * n + ph) + 60 * np.sin(2 * np.pi * 1.12e6 / 25e6 * n + 2 * ph)
+        codes = np.clip(np.round(x), -2048, 2047).astype(np.int16).view(np.uint16).astype(np.uint32)
+        return codes[0::2] | (codes[1::2] << 16)                       # pair p: low half = even channel

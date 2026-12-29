@@ -101,6 +101,11 @@ class SlotGpio(SlotArg):
     value: bool
 
 
+class Capture(BaseModel):
+    ext_trigger: bool = Field(False, description="start with the next chirp (chirp grid running) instead of at once")
+    timeout_s: float = Field(1.0, gt=0, le=10)
+
+
 class RegRead(BaseModel):
     name: str
 
@@ -139,6 +144,7 @@ class CarrierDevice:
         self.events = deque(maxlen=200)
         self.seq = 0
         self.on_event = on_event
+        self.on_plot, self.plot_wanted = None, (lambda kind: False)     # set by the app (binary plot messages)
         self.info = None
         from .run import RunManager
         self.runs = RunManager(self, rec_dir)
@@ -349,6 +355,14 @@ class CarrierDevice:
             LMX2491(s).start()
             return {"locked": LMX2491(s).locked()}
 
+        def capture_raw(a):
+            from .plots import raw_message, raw_summary
+            samples = adc.capture(self.regs, timeout=a.timeout_s, ext_trigger=a.ext_trigger)
+            if self.on_plot:
+                self.on_plot("raw", raw_message(samples, {"ext_trigger": a.ext_trigger, "time": time.time(),
+                                                          "afe": self.afe_cfg}))
+            return raw_summary(samples)
+
         def reg_read(a):
             if a.name not in self.regs.map:
                 raise CommandError(f"no register {a.name}")
@@ -381,6 +395,8 @@ class CarrierDevice:
               "switch slot supplies)", confirm=True),
             C("slot.gpio", SlotGpio, slot_gpio, "set one slot GPIO output (profile must make it an output)"),
             C("lo.start", SlotArg, lo_start, "LO card: program the LMX2491 ramp, raise CE, wait for lock"),
+            C("capture.raw", Capture, capture_raw, "raw ADC capture, 8 x 4096 samples at 25 MS/s (164 us): per-channel "
+              "summary here, traces and spectra to the page"),
             C("reg.read", RegRead, reg_read, "read a CSR by name (csr.csv)"),
             C("reg.write", RegWrite, reg_write, "write a CSR by name (bench use)", confirm=True),
         ]

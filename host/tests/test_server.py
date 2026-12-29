@@ -170,3 +170,53 @@ def test_record_needs_live_run_and_safe_names(run_client):
     assert c.post("/api/record/start", json={}).status_code == 409
     r = c.post("/api/replay/start", json={"name": "../etc/passwd"})
     assert r.status_code == 422 and "letters" in r.json()["error"]
+
+
+# --- U3: binary plot messages ------------------------------------------------------------------------------------------
+def test_pack_unpack_alignment():
+    import numpy as np
+    from radarhost.server.plots import pack, unpack
+    a, b = np.arange(7, dtype=np.uint8), np.linspace(0, 1, 5, dtype=np.float32)
+    msg = pack({"kind": "x", "note": "é"}, [("a", a), ("b", b)])
+    hdr, arr = unpack(msg)
+    assert hdr["kind"] == "x" and all(p["offset"] % 8 == 0 for p in hdr["parts"])
+    assert np.array_equal(arr["a"], a) and np.array_equal(arr["b"], b)
+
+
+def test_raw_capture_command_and_plot(client):
+    import numpy as np
+    from radarhost.server.plots import unpack
+    with client.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_json({"t": "sub", "raw": True})
+        r = client.post("/api/capture/raw", json={})
+        assert r.status_code == 200
+        summ = {x["ch"]: x for x in r.json()["result"]}
+        assert abs(summ[7]["peak_hz"] - 0.55e6) < 10e3 and summ[7]["peak_dbfs"] > -20 and summ[1]["rms"] < 2
+        for _ in range(50):
+            m = ws.receive()
+            if m.get("bytes"):
+                hdr, arr = unpack(m["bytes"])
+                break
+        assert hdr["kind"] == "raw" and arr["samples"].shape == (8, 4096) and arr["spectrum"].shape == (8, 2049)
+        assert [x["ch"] for x in hdr["summary"]] == list(range(1, 9))
+        k = int(np.argmax(arr["spectrum"][6, 3:])) + 3
+        assert abs(k * 25e6 / 4096 - 0.55e6) < 10e3
+
+
+def test_rd_plot_only_for_subscribers(run_client):
+    from radarhost.server.plots import unpack
+    c = run_client
+    with c.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_json({"t": "sub", "rd_hz": 5})
+        c.post("/api/run/start", json={"udp_port": _free_udp_port()})
+        hdr = None
+        for _ in range(400):
+            m = ws.receive()
+            if m.get("bytes"):
+                hdr, arr = unpack(m["bytes"])
+                break
+        assert hdr and hdr["kind"] == "rd" and arr["rd"].shape == (256, 256) and arr["profile"].shape == (256,)
+        assert hdr["range_m"][0] == 0 and 370 < hdr["range_m"][1] < 380 and hdr["db_hi"] > hdr["db_lo"]
+        assert hdr["dets"] and all(0 <= d[0] < 256 and 0 <= d[1] < 256 for d in hdr["dets"])

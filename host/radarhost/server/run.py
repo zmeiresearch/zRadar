@@ -111,13 +111,20 @@ class RunManager:
             raise TimeoutError(f"{mode} run did not stop within 5 s")
         return {"frames_processed": r.frames_processed, "saved": r.saved[-1] if r.saved else None}
 
+    def _on_frame(self, f, lf):
+        """Per processed frame (runner thread): the range-Doppler message, only when some page is due for one."""
+        prod = getattr(lf, "products", None)
+        if prod is not None and self.dev.on_plot and self.dev.plot_wanted("rd"):
+            from .plots import rd_message
+            self.dev.on_plot("rd", rd_message(prod, f.number, lf.detections, self.mode or "live"))
+
     # --- commands ---------------------------------------------------------------------------------------------------
     def run_start(self, a):
         self._busy()
         st = RunSettings(dst=a.dst or self.default_dst(), udp_port=a.udp_port, config=a.config,
                          channels=tuple(a.channels) if a.channels else None, gain=a.gain, keep_afe=a.keep_afe,
                          process=a.process)
-        r = Runner(self.dev.board, st, lock=self.dev.lock, on_log=self._log)
+        r = Runner(self.dev.board, st, lock=self.dev.lock, on_log=self._log, on_frame=self._on_frame)
         r.setup()                                     # errors here go straight back to the caller
         if not a.keep_afe:
             self.dev.afe_cfg = {"channels": list(r.chans), "gain": a.gain}
@@ -154,7 +161,7 @@ class RunManager:
         p = self._path(a.name)
         if not p.exists():
             raise FileNotFoundError(f"no recording {p}")
-        r = Runner.for_replay(p, on_log=self._log)
+        r = Runner.for_replay(p, on_log=self._log, on_frame=self._on_frame)
         self.runner, self.replay_name, self._prev = r, p.stem, None
         self._spawn("replay", lambda stop: r.replay(stop, speed=a.speed, loop=a.loop))
         return {"name": p.stem, "frames": int(len(r.recording["numbers"])), "config": r.s.config,

@@ -21,104 +21,136 @@
 <div id="linkerr" class="banner" hidden></div>
 
 <main>
-  <section class="card" id="p-carrier">
-    <h2>Carrier</h2>
-    <dl id="carrier"></dl>
-    <div class="actions">
-      <button data-led="usr0">LED USR0</button>
-      <button data-led="usr1">LED USR1</button>
-      <button data-cmd="board.link_test">Link test</button>
-    </div>
-  </section>
+  <!-- hardware first, then the cards, then processing (owner, 2026-12-29) -->
+  <div class="sec hw">
+    <section class="card" id="p-carrier">
+      <h2>Carrier</h2>
+      <dl id="carrier"></dl>
+      <div class="actions">
+        <button data-led="usr0">LED USR0</button>
+        <button data-led="usr1">LED USR1</button>
+        <button data-cmd="board.link_test">Link test</button>
+      </div>
+    </section>
 
-  <section class="card" id="p-clocks">
-    <h2>Clocks</h2>
-    <dl id="clocks"></dl>
-    <div class="actions">
-      <button id="sync-tps">Sync TPS</button>
-      <button id="sync-6v5">Sync 6V5</button>
-      <button data-cmd="clock.clear_ref_lost">Clear ref-loss flag</button>
-    </div>
-    <div class="actions">
-      <label><input type="checkbox" id="ad-recover" checked> recover</label>
-      <button id="ad-reset" class="danger">AD9508 reset</button>
-    </div>
-  </section>
+    <section class="card" id="p-clocks">
+      <h2>Clocks</h2>
+      <dl id="clocks"></dl>
+      <div class="actions">
+        <button id="sync-tps">Sync TPS</button>
+        <button id="sync-6v5">Sync 6V5</button>
+        <button data-cmd="clock.clear_ref_lost">Clear ref-loss flag</button>
+      </div>
+      <div class="actions">
+        <label><input type="checkbox" id="ad-recover" checked> recover</label>
+        <button id="ad-reset" class="danger">AD9508 reset</button>
+      </div>
+    </section>
 
-  <section class="card" id="p-afe">
-    <h2>AFE5801 / LVDS</h2>
-    <dl id="afe"></dl>
-    <table class="lanes" id="lanes"></table>
-    <div class="actions">
-      <label>channels <input id="afe-ch" value="7,5" size="8"></label>
-      <label>gain <input id="afe-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
-    </div>
-    <div class="actions">
-      <button id="afe-bringup" class="danger">Bring-up</button>
-      <button id="afe-setup">Setup</button>
-      <button data-cmd="afe.align">Align</button>
-      <button data-cmd="afe.reset" class="danger">Reset</button>
-      <button id="afe-pdn-on">PDN on</button>
-      <button id="afe-pdn-off">PDN off</button>
-    </div>
-  </section>
+    <section class="card" id="p-afe">
+      <h2>AFE5801 / LVDS</h2>
+      <dl id="afe"></dl>
+      <table class="lanes" id="lanes"></table>
+      <div class="actions">
+        <label>channels <input id="afe-ch" value="7,5" size="8"></label>
+        <label>gain <input id="afe-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
+      </div>
+      <div class="actions">
+        <button id="afe-bringup" class="danger">Bring-up</button>
+        <button id="afe-setup">Setup</button>
+        <button data-cmd="afe.align">Align</button>
+        <button data-cmd="afe.reset" class="danger">Reset</button>
+        <button id="afe-pdn-on">PDN on</button>
+        <button id="afe-pdn-off">PDN off</button>
+      </div>
+    </section>
+  </div>
+  <div id="slots" class="sec slots"></div>
+  <div class="sec proc">
+    <section class="card" id="p-run">
+      <h2>Run</h2>
+      <dl id="run"></dl>
+      <div class="ctl">
+        <b>Live</b>
+        <label>dst <input id="r-dst" placeholder="auto" size="12"></label>
+        <label>port <input id="r-port" type="number" value="5000" style="width:5.5em"></label>
+        <label>preset <select id="r-config"><option>bench</option><option>default</option></select></label>
+        <label>channels <input id="r-ch" placeholder="7,5" size="6"></label>
+        <label>gain <input id="r-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
+        <label><input type="checkbox" id="r-keep"> keep AFE</label>
+        <label><input type="checkbox" id="r-proc" checked> process</label>
+        <button id="r-start">Start</button><button id="r-stop">Stop</button>
+      </div>
+      <div class="ctl">
+        <b>Record</b>
+        <label>name <input id="rec-name" placeholder="auto" size="14"></label>
+        <label>max frames <input id="rec-max" type="number" min="1" max="1000" value="100" style="width:5em"></label>
+        <button id="rec-start">Record</button><button id="rec-stop">Stop &amp; save</button>
+        <span id="rec-info" class="muted small"></span>
+      </div>
+      <div class="ctl">
+        <b>Replay</b>
+        <select id="rp-name"></select><button id="rp-refresh" class="small" title="reload the list">↻</button>
+        <label>speed <input id="rp-speed" type="number" min="0" max="20" step="0.5" value="1" style="width:4em"></label>
+        <label><input type="checkbox" id="rp-loop" checked> loop</label>
+        <button id="rp-start">Start</button><button id="rp-stop">Stop</button>
+      </div>
+      <table class="kv" id="run-stats"></table>
+    </section>
 
-  <section class="card" id="p-run">
-    <h2>Run</h2>
-    <dl id="run"></dl>
-    <div class="ctl">
-      <b>Live</b>
-      <label>dst <input id="r-dst" placeholder="auto" size="12"></label>
-      <label>port <input id="r-port" type="number" value="5000" style="width:5.5em"></label>
-      <label>preset <select id="r-config"><option>bench</option><option>default</option></select></label>
-      <label>channels <input id="r-ch" placeholder="7,5" size="6"></label>
-      <label>gain <input id="r-gain" type="number" min="0" max="31" value="13" style="width:4em"></label>
-      <label><input type="checkbox" id="r-keep"> keep AFE</label>
-      <label><input type="checkbox" id="r-proc" checked> process</label>
-      <button id="r-start">Start</button><button id="r-stop">Stop</button>
-    </div>
-    <div class="ctl">
-      <b>Record</b>
-      <label>name <input id="rec-name" placeholder="auto" size="14"></label>
-      <label>max frames <input id="rec-max" type="number" min="1" max="1000" value="100" style="width:5em"></label>
-      <button id="rec-start">Record</button><button id="rec-stop">Stop &amp; save</button>
-      <span id="rec-info" class="muted small"></span>
-    </div>
-    <div class="ctl">
-      <b>Replay</b>
-      <select id="rp-name"></select><button id="rp-refresh" class="small" title="reload the list">↻</button>
-      <label>speed <input id="rp-speed" type="number" min="0" max="20" step="0.5" value="1" style="width:4em"></label>
-      <label><input type="checkbox" id="rp-loop" checked> loop</label>
-      <button id="rp-start">Start</button><button id="rp-stop">Stop</button>
-    </div>
-    <table class="kv" id="run-stats"></table>
-  </section>
+    <section class="card" id="p-det">
+      <h2>Detections <span id="det-head" class="muted"></span></h2>
+      <table class="det"><thead><tr><th>range m</th><th>velocity m/s</th><th>az °</th><th>el °</th><th>SNR dB</th><th>CFAR dB</th></tr></thead>
+        <tbody id="det"></tbody></table>
+      <p class="muted small">Newest processed frame; SNR coherent after DBF, CFAR = cell under test / noise estimate.</p>
+    </section>
 
-  <section class="card" id="p-det">
-    <h2>Detections <span id="det-head" class="muted"></span></h2>
-    <table class="det"><thead><tr><th>range m</th><th>velocity m/s</th><th>az °</th><th>el °</th><th>SNR dB</th><th>CFAR dB</th></tr></thead>
-      <tbody id="det"></tbody></table>
-    <p class="muted small">Newest processed frame; SNR coherent after DBF, CFAR = cell under test / noise estimate. Plots follow in U3.</p>
-  </section>
+    <section class="card" id="p-rd">
+      <h2>Range-Doppler <span id="rd-head" class="muted"></span></h2>
+      <div class="actions">
+        <label><input type="checkbox" id="rd-on" checked> live</label>
+        <label>rate <select id="rd-hz"><option value="1">1 Hz</option><option value="2" selected>2 Hz</option><option value="5">5 Hz</option></select></label>
+        <span class="muted small">non-coherent sum over the Rx channels; ○ = detection; scale from 3 dB below the median to the peak</span>
+      </div>
+      <div class="plot"><canvas id="rd-canvas" class="plot-c tall"></canvas></div>
+    </section>
 
-  <div id="slots" class="slots"></div>
+    <section class="card" id="p-prof">
+      <h2>Range profile <span class="muted">(peak over Doppler)</span></h2>
+      <div class="plot"><canvas id="prof-canvas" class="plot-c"></canvas></div>
+    </section>
 
-  <section class="card wide" id="p-log">
-    <h2>Event log</h2>
-    <table class="log"><thead><tr><th>time</th><th>client</th><th>command</th><th>arguments</th><th>result</th><th>ms</th></tr></thead>
-      <tbody id="log"></tbody></table>
-  </section>
+    <section class="card wide" id="p-raw">
+      <h2>Raw capture <span id="raw-head" class="muted"></span></h2>
+      <div class="actions">
+        <button id="raw-cap">Capture</button>
+        <label><input type="checkbox" id="raw-ext"> start with the next chirp</label>
+        <span id="raw-ch" class="chans"></span>
+      </div>
+      <div class="two">
+        <div class="plot"><canvas id="raw-time" class="plot-c"></canvas></div>
+        <div class="plot"><canvas id="raw-spec" class="plot-c"></canvas></div>
+      </div>
+      <table class="kv" id="raw-sum"></table>
+    </section>
 
-  <section class="card wide" id="p-console">
-    <h2>Command console</h2>
-    <div class="actions">
-      <select id="c-name"></select>
-      <span id="c-doc" class="muted"></span>
-    </div>
-    <form id="c-form" class="cform"></form>
-    <div class="actions"><button id="c-send">Send</button><a href="docs" target="_blank" class="muted">API docs</a></div>
-    <pre id="c-out"></pre>
-  </section>
+    <section class="card wide" id="p-log">
+      <h2>Event log</h2>
+      <table class="log"><thead><tr><th>time</th><th>client</th><th>command</th><th>arguments</th><th>result</th><th>ms</th></tr></thead>
+        <tbody id="log"></tbody></table>
+    </section>
+
+    <section class="card wide" id="p-console">
+      <h2>Command console</h2>
+      <div class="actions">
+        <select id="c-name"></select>
+        <span id="c-doc" class="muted"></span>
+      </div>
+      <form id="c-form" class="cform"></form>
+      <div class="actions"><button id="c-send">Send</button><a href="docs" target="_blank" class="muted">API docs</a></div>
+      <pre id="c-out"></pre>
+    </section>
+  </div>
 </main>
 <script type="module" src="app.js"></script>
 </body>

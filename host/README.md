@@ -38,12 +38,19 @@ PYTHONPATH=host .venv/bin/python -m radarhost --via http://balha:8180 afe bringu
 WebSocket messages, field `t` = type:
 - server → client: `hello` (`info`, `events`) on connect, then `state` (`state`) every poll and right after any command,
   `event` (one event as in `/api/events`), `reply` (`id`, `ok`, `result` / `error`);
-- client → server: `cmd` (`id` chosen by the client, `name` e.g. `slot.reset`, `args`).
+- client → server: `cmd` (`id` chosen by the client, `name` e.g. `slot.reset`, `args`); `sub` (`rd_hz` 0–10: range-Doppler
+  rate for this client, 0 = none; `raw`: receive raw captures). Nothing binary is sent before a `sub`.
+- server → client, binary frames (U3, `radarhost/server/plots.py`): uint32 LE header length, JSON header with `kind` and
+  `parts` (name, dtype `u1`/`i2`/`f4`, shape, 8-byte aligned offset), then the arrays. `rd` (per processed frame, at most
+  `rd_hz`): range-Doppler power as uint8 over `db_lo`…`db_hi` (median − 3 dB … peak), the range profile (peak over Doppler,
+  dB), axes, detection cells. `raw` (after `capture.raw`, to every subscribed client): int16 8 × 4096 samples at 25 MS/s
+  (sign-extended 12-bit codes), Hann spectra in dBFS (0 dBFS = full-scale sine, DC/Nyquist bins not doubled), per-channel
+  `summary`.
 - A client that reads too slowly loses old messages (queue of 64), never blocks the others.
 
 Commands (U0): `board.leds`, `board.link_test`, `clock.sync`, `clock.ad9508_reset` (with `recover`: `adc.reset_clocks`),
 `clock.clear_ref_lost`, `afe.bringup` / `setup` / `align` / `reset` / `power_down` / `read` / `write`, `slot.identify`,
-`slot.profile` (board type from the EEPROM by default), `slot.release`, `slot.reset` (soft: release, profile reload; the
+`slot.profile` (board type from the EEPROM by default), `slot.release`, `capture.raw` (`ext_trigger`: start with the next chirp; over UARTbone it takes minutes), `slot.reset` (soft: release, profile reload; the
 carrier cannot switch slot supplies; `reprogram` restarts an LO card's LMX2491), `slot.gpio`, `lo.start`, `reg.read`,
 `reg.write`. Commands marked `confirm` are disruptive: the page asks first.
 
