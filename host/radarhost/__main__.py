@@ -183,6 +183,7 @@ def _run(board, a):
         r.run(seconds=a.seconds, frames=a.frames)
     except KeyboardInterrupt:
         pass
+    r.wait_saves()
     st = r.asm.stats
     print(f"assembler: {st}; ref-loss recoveries {r.recoveries}")
     if r.proc_s or r.frames_processed:

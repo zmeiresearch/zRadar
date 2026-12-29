@@ -84,9 +84,12 @@ class Recorder:
         if not self.frames:
             return None
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(self.path, numbers=np.array([r[0] for r in self.frames]),
-                            codes=np.stack([r[1] for r in self.frames]), complete=np.stack([r[2] for r in self.frames]),
-                            **{k: np.array(v) for k, v in meta.items()})
+        part = self.path.with_name(self.path.name + ".part")   # record.list and replay see only finished files
+        with open(part, "wb") as fh:
+            np.savez_compressed(fh, numbers=np.array([r[0] for r in self.frames]),
+                                codes=np.stack([r[1] for r in self.frames]), complete=np.stack([r[2] for r in self.frames]),
+                                **{k: np.array(v) for k, v in meta.items()})
+        part.replace(self.path)
         return self.path
 
 
@@ -105,6 +108,7 @@ class Runner:
         self.last = LastFrame()
         self.rec = None
         self.saved = []
+        self.saving = {}      # path -> save thread (compression takes seconds; it must not stall the receive loop)
         self.started = time.time()
         self.build = {}
         self._rs = radarsim()
@@ -132,13 +136,32 @@ class Runner:
         self.rec = Recorder(path, max_frames)
 
     def record_stop(self):
+        """Detach the recording and save it in a background thread: compressing 100 bench frames takes about 5 s,
+        during which the run loop would not read the socket (36 MB/s from the board). wait_saves() joins."""
         rec, self.rec = self.rec, None
         if rec is None:
             return None
-        p = rec.save(self.metadata())
-        if p:
-            self.saved.append(str(p))
-        return {"file": str(p) if p else None, "frames": len(rec.frames)}
+        if not rec.frames:
+            return {"file": None, "frames": 0}
+        meta = self.metadata()
+
+        def save():
+            try:
+                self.saved.append(str(rec.save(meta)))
+            except Exception as e:      # noqa: BLE001 - reported, the run goes on
+                self.log(f"saving {rec.path} failed: {e}")
+            finally:
+                self.saving.pop(str(rec.path), None)
+                self.log(f"recording saved: {rec.path} ({len(rec.frames)} frames)")
+
+        t = threading.Thread(target=save, name=f"save-{rec.path.name}")
+        self.saving[str(rec.path)] = t
+        t.start()
+        return {"file": str(rec.path), "frames": len(rec.frames), "saving": True}
+
+    def wait_saves(self, timeout=None):
+        for t in list(self.saving.values()):
+            t.join(timeout)
 
     def metadata(self):
         # recordings describe themselves (2026-12-26): processed AFE channels (1..8, array order), the gain the run set
@@ -204,7 +227,7 @@ class Runner:
             finally:
                 self._stop_hw()
         if self.rec is not None:
-            self.log(f"recording saved: {self.record_stop()}")
+            self.log(f"recording stopped: {self.record_stop()}")
 
     def _handle_timed(self, f):
         t = time.monotonic()

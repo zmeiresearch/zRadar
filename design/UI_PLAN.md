@@ -154,8 +154,10 @@ processor and the displays.
   (0/256), AFE bring-up from the API (offset 4, LSB first, swap 0, 0 lane errors, 0.12 s), raw capture (0.14 s; active AFE
   7/5 show the recorded fS/2 line at −40/−45 dBFS = 20/12 LSB peak, inside the 0.2–21.6 LSB of `CARRIER_BRINGUP.md` step 7),
   live run through radard 35 s (702 frames, 19.9 frames/s, 36 MB/s, 0 lost, 0 socket-buffer drops, processing 24 ms mean),
-  page with live range-Doppler and capture, lock-file warning in the CLI. Not yet exercised on hardware: AD9508 reset with
-  recovery from the page, recording/replay of real frames, slot commands (no cards).
+  page with live range-Doppler and capture, lock-file warning in the CLI. Then AD9508 reset with recovery (ref back in 30 ms,
+  re-aligned, AFE set up again), buck sync on/off, and a 100-frame recording replayed through radard and the CLI; recordings
+  are now saved in a background thread (the compressed save takes about 5 s and had stalled the receive loop). Not yet
+  exercised on hardware: slot commands (no cards).
 
 ## 8. Open points (owner)
 None for U0–U3.

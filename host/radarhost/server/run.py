@@ -109,7 +109,8 @@ class RunManager:
         r = self.runner
         if self.thread.is_alive():
             raise TimeoutError(f"{mode} run did not stop within 5 s")
-        return {"frames_processed": r.frames_processed, "saved": r.saved[-1] if r.saved else None}
+        return {"frames_processed": r.frames_processed, "saved": r.saved[-1] if r.saved else None,
+                "saving": list(r.saving)}
 
     def _on_frame(self, f, lf):
         """Per processed frame (runner thread): the range-Doppler message, only when some page is due for one."""
@@ -220,5 +221,6 @@ class RunManager:
             "recording": None if r.rec is None else {"file": str(r.rec.path), "frames": len(r.rec.frames),
                                                      "max_frames": r.rec.max_frames},
             "saved": r.saved[-5:],
+            "saving": list(r.saving),
         })
         return out

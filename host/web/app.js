@@ -168,17 +168,19 @@ function renderRun(s) {
   $("run-stats").innerHTML = html;
   const rec = r.recording;
   $("rec-info").innerHTML = rec ? ind("warn", `recording ${rec.frames} / ${rec.max_frames} frames → ${rec.file.split("/").pop()}`)
+                                : r.saving?.length ? ind("warn", `saving ${esc(r.saving.map((f) => f.split("/").pop()).join(", "))} …`)
                                 : r.saved?.length ? `last saved: ${esc(r.saved[r.saved.length - 1].split("/").pop())}` : "";
   const live = r.mode === "live", busy = !!r.mode;
   $("r-start").disabled = busy; $("r-stop").disabled = !live;
   $("rec-start").disabled = !live || !!rec; $("rec-stop").disabled = !rec;
   $("rp-start").disabled = busy || !$("rp-name").value; $("rp-stop").disabled = r.mode !== "replay";
-  if (rec === null && lastRec) refreshRecordings();                     // a recording was just saved
-  lastRec = rec;
+  const nSaved = r.saved?.length || 0;                                  // saving runs in the background
+  if (nSaved !== lastSaved) refreshRecordings();
+  lastSaved = nSaved;
   renderDetections(r);
 }
 
-let lastRec = null;
+let lastSaved = 0;
 
 function renderDetections(r) {
   const lf = r.last;
